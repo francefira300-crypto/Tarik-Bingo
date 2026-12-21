@@ -125,13 +125,13 @@
       <p id="channelState" style="font-size:13px;color:var(--muted);">Channel status: Checking...</p>
 
       <hr style="border:0;border-top:1px solid var(--line);margin:12px 0;" />
-      <h4 style="margin:0 0 8px;">Deposit ETB (Admin Approval)</h4>
+      <h4 style="margin:0 0 8px;">Deposit ETB (Min 50 ETB • Admin Approval)</h4>
       <div class="bar">
-        <input class="input" id="depAmount" type="number" min="10" placeholder="Amount (ETB)" />
+        <input class="input" id="depAmount" type="number" min="50" placeholder="Amount (min 50 ETB)" />
         <input class="input" id="depRef" type="text" placeholder="Tx Ref (e.g. CBE123)" />
       </div>
       <button class="btn primary" id="depSubmit" type="button" style="width:100%;">Submit Deposit Request</button>
-      <div class="msg" id="depMsg">Send payment, then submit reference for admin approval.</div>
+      <div class="msg" id="depMsg">Minimum deposit is 50 ETB. Submit reference for admin approval.</div>
     </div>
 
     <div class="card-box" id="adminBox" style="display:none;">
@@ -168,6 +168,7 @@
   <script>
     const API_BASE = "https://tarik-bingo-backend.onrender.com";
     const MAX_CARTELLA = 400;
+    const MIN_DEPOSIT_ETB = 50;
     const SECTIONS = [
       { label: "Section 1", start: 1, end: 100 },
       { label: "Section 2", start: 101, end: 200 },
@@ -404,7 +405,7 @@
       const amountEtb = Number(document.getElementById("depAmount").value);
       const ref = document.getElementById("depRef").value.trim();
       if (!initData) return setMsg("depMsg", "Open inside Telegram to submit deposit.");
-      if (!amountEtb || amountEtb < 10) return setMsg("depMsg", "Minimum deposit is 10 ETB.");
+      if (!amountEtb || amountEtb < MIN_DEPOSIT_ETB) return setMsg("depMsg", `Minimum deposit is ${MIN_DEPOSIT_ETB} ETB.`);
       try {
         const res = await fetch(`${API_BASE}/api/deposit-request`, {
           method: "POST",
