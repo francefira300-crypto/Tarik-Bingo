@@ -107,10 +107,10 @@
       </div>
       <div id="sectionsContainer"></div>
       <div class="actions">
-        <button class="btn primary" id="buyBtn" type="button">Buy Selected (10 ETB)</button>
+        <button class="btn primary" id="buyBtn" type="button">Buy Cartella (10 ETB)</button>
         <button class="btn ok" id="enterBtn" type="button">Watch Live</button>
       </div>
-      <div class="msg" id="playMsg">Select up to 3 cartellas (e.g. #38, #244, #123).</div>
+      <div class="msg" id="playMsg">Pick 1 to 3 cartellas (1 is enough; e.g. #38, #244, #123).</div>
     </div>
 
     <div class="card-box">
@@ -555,7 +555,12 @@
     }
 
     function updateBuyBtnLabel() {
-      document.getElementById("buyBtn").textContent = `Buy Selected (${selectedIds.size * STAKE_PER_CARTELLA || STAKE_PER_CARTELLA} ETB)`;
+      const count = selectedIds.size;
+      if (count === 0) {
+        document.getElementById("buyBtn").textContent = `Buy Cartella (${STAKE_PER_CARTELLA} ETB)`;
+      } else {
+        document.getElementById("buyBtn").textContent = `Buy ${count} Cartella${count > 1 ? "s" : ""} (${count * STAKE_PER_CARTELLA} ETB)`;
+      }
     }
 
     window.switchWalletTab = function(tab) {
@@ -630,10 +635,10 @@
     function renderPreview(){
       const list = [...owned, ...selectedIds];
       document.getElementById("prevNum").textContent = `${list.length} / ${MAX_CARTELLAS_PER_ROUND} cartellas`;
-      document.getElementById("prevStatus").textContent = owned.size ? `Owned: ${owned.size}` : (onlyWatching ? "Watching Only" : "Select up to 3");
+      document.getElementById("prevStatus").textContent = owned.size ? `Owned: ${owned.size}` : (onlyWatching ? "Watching Only" : "1–3 allowed");
       const el = document.getElementById("previewCards");
       if (!list.length) {
-        el.innerHTML = `<div class="mini-card" style="text-align:center;color:var(--muted);font-size:12px;">${onlyWatching ? "Watching Only this round. Wait for Next Round." : "Tap up to 3 cartellas (e.g. #38, #244, #123) to preview."}</div>`;
+        el.innerHTML = `<div class="mini-card" style="text-align:center;color:var(--muted);font-size:12px;">${onlyWatching ? "Watching Only this round. Wait for Next Round." : "Pick 1 to 3 cartellas (1 is enough; e.g. #38, #244, #123) to preview."}</div>`;
         return;
       }
       el.innerHTML = list.map(id =>
@@ -696,7 +701,7 @@
     };
 
     async function loadSession(){
-      if (!initData) return setMsg("playMsg", "Select up to 3 cartellas (1–400). Open in Telegram to sync.");
+      if (!initData) return setMsg("playMsg", "Pick 1 to 3 cartellas (1–400). Open in Telegram to sync.");
       setMsg("playMsg", "Syncing with server...");
       try {
         const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 8000);
@@ -714,8 +719,8 @@
         takenByOthers = new Set((data.locked || []).filter(item => String(item.userId) !== String(data.user?.id || currentUserId)).map(item => Number(item.cardId)));
         syncBal(); updateBuyBtnLabel(); renderSections(); renderPreview();
         if (isAdmin) loadAdminDeposits();
-        setMsg("playMsg", joinedChannel ? "Select up to 3 cartellas and tap Buy Selected." : "Join @tar826dvnsk750 and verify in the bot to claim 30 ETB.");
-      } catch { setMsg("playMsg", "Backend waking up or offline. Select up to 3 cartellas."); }
+        setMsg("playMsg", joinedChannel ? "Pick 1 to 3 cartellas and tap Buy." : "Join @tar826dvnsk750 and verify in the bot to claim 30 ETB.");
+      } catch { setMsg("playMsg", "Backend waking up or offline. Pick 1 to 3 cartellas."); }
     }
 
     function switchView(id){
@@ -799,7 +804,7 @@
 
     document.getElementById("buyBtn").onclick = async () => {
       if (onlyWatching && owned.size === 0) return setMsg("playMsg", "Watching Only: Timer expired. Wait for Next Round.");
-      if (!selectedIds.size) return setMsg("playMsg", "Select at least 1 cartella first (max 3).");
+      if (!selectedIds.size) return setMsg("playMsg", "Pick at least 1 cartella (up to 3).");
       if (!initData) return setMsg("playMsg", "Telegram initData missing.");
       if (!joinedChannel) return setMsg("playMsg", "Join @tar826dvnsk750 first.");
       if (owned.size + selectedIds.size > MAX_CARTELLAS_PER_ROUND) {
