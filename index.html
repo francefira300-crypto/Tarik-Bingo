@@ -23,14 +23,14 @@
     .meta strong { color:#fff; }
     .bar { display:flex; gap:8px; margin-bottom:10px; }
     .input { flex:1; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:#fff; font-size:13px; width:100%; }
-    .btn { padding:11px 12px; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-size:13px; }
+    .btn { padding:11px 12px; border-radius:10px; border:none; font-weight:800; cursor:pointer; font-size:13px; }
     .btn.primary { background:var(--accent); color:#04101d; }
     .btn.ok { background:var(--ok); color:#052e16; }
     .btn.err { background:var(--err); color:#fff; }
     .btn.ghost { background:var(--card); color:#cbd5e1; border:1px solid var(--line); }
     .btn.light { background:#f8fafc; color:#070d19; }
     .btn:disabled { opacity:.5; cursor:not-allowed; }
-    .cartellas { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; }
+    .cartellas { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; max-height:360px; overflow-y:auto; padding-right:2px; }
     .c-btn { aspect-ratio:1; border-radius:7px; border:1px solid var(--line); background:var(--card); color:#e2e8f0; font-weight:800; font-size:10px; cursor:pointer; display:grid; place-items:center; }
     .c-btn.sel { background:var(--accent); color:#04101d; border-color:#fff; transform:scale(1.05); }
     .c-btn.own { background:#14532d; border-color:var(--ok); color:#dcfce7; }
@@ -357,10 +357,7 @@
     let PAYMENT_ACCOUNTS = loadPaymentAccounts();
 
     const SECTIONS = [
-      { label: "Section 1", start: 1, end: 100 },
-      { label: "Section 2", start: 101, end: 200 },
-      { label: "Section 3", start: 201, end: 300 },
-      { label: "Section 4", start: 301, end: 400 },
+      { label: "Section 1", start: 1, end: 400 },
     ];
 
     const tg = window.Telegram?.WebApp;
@@ -521,6 +518,7 @@
           const isOwn = owned.has(i), isTaken = !isOwn && takenByOthers.has(i);
           b.className = "c-btn" + (i === selectedId ? " sel" : "") + (isOwn ? " own" : "") + (isTaken ? " taken" : "");
           b.textContent = i;
+          b.id = `c-btn-${i}`;
           b.onclick = () => { selectedId = i; renderSections(); renderPreview(); };
           grid.appendChild(b);
         }
@@ -679,7 +677,7 @@
       const n = Number(e.target.value.trim());
       if (n >= 1 && n <= MAX_CARTELLA) {
         selectedId = n; renderSections(); renderPreview();
-        document.getElementById(`sec-${n<=100?1:n<=200?101:n<=300?201:301}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        document.getElementById(`c-btn-${n}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     };
 
@@ -687,7 +685,7 @@
       selectedId = Math.floor(Math.random() * MAX_CARTELLA) + 1;
       document.getElementById("searchCartella").value = selectedId;
       renderSections(); renderPreview();
-      document.getElementById(`sec-${selectedId<=100?1:selectedId<=200?101:selectedId<=300?201:301}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      document.getElementById(`c-btn-${selectedId}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     };
 
     document.getElementById("buyBtn").onclick = async () => {
