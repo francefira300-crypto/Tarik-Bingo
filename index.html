@@ -41,6 +41,7 @@
     .cell { aspect-ratio:1; border:none; border-radius:8px; background:#1e293b; color:#fff; font-weight:800; font-size:13px; display:grid; place-items:center; }
     .cell.marked { background:var(--ok); color:#052e16; }
     .cell.free { background:#6d28d9; color:#fff; }
+    .cell.empty { background:#0f172a; color:#475569; border:1px dashed #23375c; }
     .live-grid { display:grid; grid-template-columns:1fr 1.35fr; gap:10px; }
     .bingo-hdr { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; margin-bottom:5px; }
     .bingo-hdr span { text-align:center; font-weight:900; font-size:12px; color:var(--accent); background:#172554; border:1px solid var(--line); border-radius:5px; padding:4px 0; }
@@ -83,13 +84,13 @@
         <button class="btn primary" id="buyBtn" type="button">Buy Cartella (-10 ETB)</button>
         <button class="btn ok" id="enterBtn" type="button">Enter Live</button>
       </div>
-      <div class="msg" id="playMsg">Ready.</div>
+      <div class="msg" id="playMsg">Select a cartella from 1–400.</div>
     </div>
 
     <div class="card-box">
       <div class="prev-head">
-        <span>Preview: Cartella #<span id="prevNum">1</span></span>
-        <span id="prevStatus" style="font-size:11px;color:var(--muted);">Available</span>
+        <span>Preview: <span id="prevNum">Select a cartella</span></span>
+        <span id="prevStatus" style="font-size:11px;color:var(--muted);">Waiting</span>
       </div>
       <div class="bingo-hdr">
         <span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>
@@ -204,7 +205,7 @@
       }
     } catch {}
 
-    let balanceEtb = 0, selectedId = 1, timer = 45, pool = [], called = new Set(), marks = new Set(), drawTimer = null;
+    let balanceEtb = 0, selectedId = null, timer = 45, pool = [], called = new Set(), marks = new Set(), drawTimer = null;
     let owned = new Set(), takenByOthers = new Set();
     const cols = [[1,15],[16,30],[31,45],[46,60],[61,75]];
 
@@ -264,13 +265,30 @@
     }
 
     function renderPreview(){
-      document.getElementById("prevNum").textContent = selectedId;
+      const prevNum = document.getElementById("prevNum");
       const st = document.getElementById("prevStatus");
+      const el = document.getElementById("previewGrid");
+      el.innerHTML = "";
+
+      if (!selectedId) {
+        prevNum.textContent = "Select a cartella";
+        st.textContent = "No selection";
+        st.style.color = "var(--muted)";
+        for (let i = 0; i < 25; i++) {
+          const d = document.createElement("div");
+          d.className = "cell empty";
+          d.textContent = i === 12 ? "★" : "·";
+          el.appendChild(d);
+        }
+        return;
+      }
+
+      prevNum.textContent = `Cartella #${selectedId}`;
       if (owned.has(selectedId)) { st.textContent = "Owned ✓"; st.style.color = "#4ade80"; }
       else if (takenByOthers.has(selectedId)) { st.textContent = "Locked by another player"; st.style.color = "#f87171"; }
       else { st.textContent = "Available"; st.style.color = "var(--muted)"; }
-      const g = makeCard(selectedId), el = document.getElementById("previewGrid");
-      el.innerHTML = "";
+
+      const g = makeCard(selectedId);
       g.forEach((v,i)=>{
         const d = document.createElement("div");
         d.className = "cell" + (i===12 ? " free" : "");
@@ -291,7 +309,17 @@
 
     function renderLiveCard(){
       const id = owned.size ? [...owned][0] : selectedId;
-      const g = makeCard(id), el = document.getElementById("liveGrid"); el.innerHTML = "";
+      const el = document.getElementById("liveGrid"); el.innerHTML = "";
+      if (!id) {
+        for (let i = 0; i < 25; i++) {
+          const d = document.createElement("div");
+          d.className = "cell empty";
+          d.textContent = i === 12 ? "★" : "·";
+          el.appendChild(d);
+        }
+        return;
+      }
+      const g = makeCard(id);
       g.forEach((v,i)=>{
         const b = document.createElement("button");
         b.type = "button";
@@ -345,7 +373,7 @@
 
     async function loadSession(){
       if (!initData) {
-        setMsg("playMsg", "Demo mode: Open inside Telegram (@TarikBingo_bot) to sync balance & locks.");
+        setMsg("playMsg", "Select a cartella from 1–400. Open in Telegram to sync.");
         return;
       }
       setMsg("playMsg", "Syncing with server...");
@@ -379,10 +407,10 @@
         renderPreview();
         if (isAdmin) loadAdminDeposits();
         setMsg("playMsg", joinedChannel
-          ? "Pick a cartella from any section (1–400) and tap Buy Cartella."
+          ? "Select a cartella from 1–400 and tap Buy Cartella."
           : "Join @tar826dvnsk750 and verify in the bot to claim 30 ETB.");
       } catch {
-        setMsg("playMsg", "Backend waking up or offline. Preview is ready.");
+        setMsg("playMsg", "Backend waking up or offline. Select a cartella.");
       }
     }
 
@@ -434,6 +462,7 @@
     };
 
     document.getElementById("buyBtn").onclick = async () => {
+      if (!selectedId) return setMsg("playMsg", "Select a cartella first.");
       if (!initData) return setMsg("playMsg", "Telegram initData missing.");
       if (!joinedChannel) return setMsg("playMsg", "Join @tar826dvnsk750 first.");
       if (owned.has(selectedId)) return setMsg("playMsg", `Cartella #${selectedId} is already yours.`);
@@ -454,7 +483,7 @@
     };
 
     function startLive(){
-      if (!owned.size) return setMsg("playMsg", "Buy at least one cartella first.");
+      if (!owned.size) return setMsg("playMsg", "Select and buy at least one cartella first.");
       switchView("v-live");
       pool = Array.from({length:75},(_,i)=>i+1);
       called.clear(); marks.clear(); clearInterval(drawTimer);
@@ -479,7 +508,8 @@
     document.getElementById("enterBtn").onclick = startLive;
 
     document.getElementById("claimBtn").onclick = () => {
-      const id = [...owned][0] || selectedId;
+      const id = owned.size ? [...owned][0] : selectedId;
+      if (!id) return setMsg("liveMsg", "Select a cartella first.");
       const g = makeCard(id);
       const hit = idx => idx===12 || marks.has(g[idx]);
       const lines = [
