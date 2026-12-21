@@ -83,7 +83,7 @@
         <button class="btn primary" id="buyBtn" type="button">Buy Cartella (-10 ETB)</button>
         <button class="btn ok" id="enterBtn" type="button">Enter Live</button>
       </div>
-      <div class="msg" id="playMsg">Connecting to server...</div>
+      <div class="msg" id="playMsg">Ready.</div>
     </div>
 
     <div class="card-box">
@@ -193,9 +193,312 @@
     let joinedChannel = false;
     let isAdmin = false;
 
-    if (tg) {
-      tg.ready();
-      tg.expand();
-      initData = tg.initData || "";
-      const u = tg.initDataUnsafe?.user;
-      if (u?.id)
+    try {
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        initData = tg.initData || "";
+        const u = tg.initDataUnsafe?.user;
+        if (u?.id) currentUserId = String(u.id);
+        if (u?.username) document.getElementById("userLbl").textContent = "@" + u.username;
+      }
+    } catch {}
+
+    let balanceEtb = 0, selectedId = 1, timer = 45, pool = [], called = new Set(), marks = new Set(), drawTimer = null;
+    let owned = new Set(), takenByOthers = new Set();
+    const cols = [[1,15],[16,30],[31,45],[46,60],[61,75]];
+
+    function setMsg(id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; }
+
+    function makeCard(seed) {
+      let s = (seed * 9301 + 49297) % 233280;
+      const rand = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+      const g = Array(25).fill(0);
+      for (let c=0;c<5;c++){
+        const [min,max]=cols[c], set=new Set();
+        while(set.size<5) set.add(Math.floor(rand()*(max-min+1))+min);
+        const arr=[...set];
+        for (let r=0;r<5;r++) g[r*5+c]=arr[r];
+      }
+      g[12]="FREE";
+      return g;
+    }
+
+    function syncBal(){
+      document.getElementById("bal").textContent = balanceEtb;
+      document.getElementById("wBal").textContent = balanceEtb;
+      document.getElementById("channelState").textContent = joinedChannel
+        ? "Channel status: Verified (@tar826dvnsk750)"
+        : "Channel status: Not joined (@tar826dvnsk750)";
+      document.getElementById("adminBox").style.display = isAdmin ? "block" : "none";
+    }
+
+    function renderSections(){
+      const container = document.getElementById("sectionsContainer");
+      container.innerHTML = "";
+      SECTIONS.forEach(sec => {
+        const box = document.createElement("div");
+        box.className = "section-box";
+        box.id = `sec-${sec.start}`;
+
+        const head = document.createElement("div");
+        head.className = "section-title";
+        head.innerHTML = `<strong>${sec.label}</strong><span>${sec.start}–${sec.end}</span>`;
+        box.appendChild(head);
+
+        const grid = document.createElement("div");
+        grid.className = "cartellas";
+        for (let i = sec.start; i <= sec.end; i++) {
+          const b = document.createElement("button");
+          b.type = "button";
+          const isOwn = owned.has(i);
+          const isTaken = !isOwn && takenByOthers.has(i);
+          b.className = "c-btn" + (i === selectedId ? " sel" : "") + (isOwn ? " own" : "") + (isTaken ? " taken" : "");
+          b.textContent = i;
+          b.onclick = () => { selectedId = i; renderSections(); renderPreview(); };
+          grid.appendChild(b);
+        }
+        box.appendChild(grid);
+        container.appendChild(box);
+      });
+    }
+
+    function renderPreview(){
+      document.getElementById("prevNum").textContent = selectedId;
+      const st = document.getElementById("prevStatus");
+      if (owned.has(selectedId)) { st.textContent = "Owned ✓"; st.style.color = "#4ade80"; }
+      else if (takenByOthers.has(selectedId)) { st.textContent = "Locked by another player"; st.style.color = "#f87171"; }
+      else { st.textContent = "Available"; st.style.color = "var(--muted)"; }
+      const g = makeCard(selectedId), el = document.getElementById("previewGrid");
+      el.innerHTML = "";
+      g.forEach((v,i)=>{
+        const d = document.createElement("div");
+        d.className = "cell" + (i===12 ? " free" : "");
+        d.textContent = v==="FREE" ? "★" : v;
+        el.appendChild(d);
+      });
+    }
+
+    function renderMaster(){
+      const el = document.getElementById("masterGrid"); el.innerHTML = "";
+      for(let n=1;n<=75;n++){
+        const d = document.createElement("div");
+        d.className = "m-cell" + (called.has(n) ? " hit" : "");
+        d.textContent = n;
+        el.appendChild(d);
+      }
+    }
+
+    function renderLiveCard(){
+      const id = owned.size ? [...owned][0] : selectedId;
+      const g = makeCard(id), el = document.getElementById("liveGrid"); el.innerHTML = "";
+      g.forEach((v,i)=>{
+        const b = document.createElement("button");
+        b.type = "button";
+        const isHit = i===12 || marks.has(v);
+        b.className = "cell" + (i===12 ? " free" : "") + (isHit ? " marked" : "");
+        b.textContent = v==="FREE" ? "★" : v;
+        b.onclick = () => { if(i===12||!called.has(v))return; marks.has(v)?marks.delete(v):marks.add(v); renderLiveCard(); };
+        el.appendChild(b);
+      });
+    }
+
+    async function loadAdminDeposits(){
+      if (!isAdmin || !initData) return;
+      const listEl = document.getElementById("adminDepositsList");
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/deposits`, { headers: { "x-init-data": initData } });
+        const data = await res.json();
+        if (!res.ok) { listEl.innerHTML = `<div style="color:#f87171;font-size:12px;">${data.error || "Failed"}</div>`; return; }
+        const deps = (data.deposits || []).filter(d => d.status === "pending");
+        if (!deps.length) { listEl.innerHTML = `<div style="font-size:12px;color:var(--muted);">No pending deposits.</div>`; return; }
+        listEl.innerHTML = "";
+        deps.forEach(d => {
+          const item = document.createElement("div");
+          item.className = "dep-item";
+          item.innerHTML = `
+            <div><strong>#${d.id}</strong> • User: <strong>${d.userId}</strong> • <strong>${d.amountEtb} ETB</strong></div>
+            <div style="color:var(--muted);margin-top:2px;">Ref: ${d.ref || "N/A"}</div>
+            <div class="dep-actions">
+              <button class="btn ok" type="button" onclick="resolveDep(${d.id}, 'approve')">Approve</button>
+              <button class="btn err" type="button" onclick="resolveDep(${d.id}, 'reject')">Reject</button>
+            </div>
+          `;
+          listEl.appendChild(item);
+        });
+      } catch { listEl.innerHTML = `<div style="color:#f87171;font-size:12px;">Network error</div>`; }
+    }
+
+    window.resolveDep = async (id, action) => {
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/deposits/${id}/resolve`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData, action }),
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || "Action failed");
+        await loadSession();
+        await loadAdminDeposits();
+      } catch { alert("Network error"); }
+    };
+
+    async function loadSession(){
+      if (!initData) {
+        setMsg("playMsg", "Demo mode: Open inside Telegram (@TarikBingo_bot) to sync balance & locks.");
+        return;
+      }
+      setMsg("playMsg", "Syncing with server...");
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 8000);
+        const res = await fetch(`${API_BASE}/api/session`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData }),
+          signal: ctrl.signal,
+        });
+        clearTimeout(t);
+        const data = await res.json();
+        if (!res.ok) return setMsg("playMsg", data.error || "Session error");
+
+        document.getElementById("roundLbl").textContent = data.roundId || 1;
+        balanceEtb = Number(data.user?.balanceEtb || 0);
+        joinedChannel = Boolean(data.user?.joinedChannel);
+        isAdmin = Boolean(data.isAdmin);
+        owned = new Set((data.user?.owned || []).map(Number));
+        takenByOthers = new Set(
+          (data.locked || [])
+            .filter(item => String(item.userId) !== String(data.user?.id || currentUserId))
+            .map(item => Number(item.cardId))
+        );
+
+        document.getElementById("buyBtn").disabled = !joinedChannel;
+        syncBal();
+        renderSections();
+        renderPreview();
+        if (isAdmin) loadAdminDeposits();
+        setMsg("playMsg", joinedChannel
+          ? "Pick a cartella from any section (1–400) and tap Buy Cartella."
+          : "Join @tar826dvnsk750 and verify in the bot to claim 30 ETB.");
+      } catch {
+        setMsg("playMsg", "Backend waking up or offline. Preview is ready.");
+      }
+    }
+
+    function switchView(id){
+      document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.v===id));
+      if (id === "v-wallet" && isAdmin) loadAdminDeposits();
+    }
+
+    document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>switchView(b.dataset.v));
+    document.getElementById("refreshDepsBtn").onclick = loadAdminDeposits;
+
+    document.getElementById("depSubmit").onclick = async () => {
+      const amountEtb = Number(document.getElementById("depAmount").value);
+      const ref = document.getElementById("depRef").value.trim();
+      if (!initData) return setMsg("depMsg", "Open inside Telegram to submit deposit.");
+      if (!amountEtb || amountEtb < MIN_DEPOSIT_ETB) return setMsg("depMsg", `Minimum deposit is ${MIN_DEPOSIT_ETB} ETB.`);
+      try {
+        const res = await fetch(`${API_BASE}/api/deposit-request`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData, amountEtb, ref }),
+        });
+        const data = await res.json();
+        if (!res.ok) return setMsg("depMsg", data.error || "Deposit request failed.");
+        document.getElementById("depAmount").value = "";
+        document.getElementById("depRef").value = "";
+        setMsg("depMsg", `Deposit #${data.deposit.id} (${amountEtb} ETB) sent for admin approval.`);
+        if (isAdmin) loadAdminDeposits();
+      } catch { setMsg("depMsg", "Network error while sending deposit."); }
+    };
+
+    document.getElementById("searchCartella").oninput = (e) => {
+      const n = Number(e.target.value.trim());
+      if (n >= 1 && n <= MAX_CARTELLA) {
+        selectedId = n; renderSections(); renderPreview();
+        const secStart = n <= 100 ? 1 : n <= 200 ? 101 : n <= 300 ? 201 : 301;
+        document.getElementById(`sec-${secStart}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    };
+
+    document.getElementById("randomCartella").onclick = () => {
+      selectedId = Math.floor(Math.random() * MAX_CARTELLA) + 1;
+      document.getElementById("searchCartella").value = selectedId;
+      renderSections(); renderPreview();
+      const secStart = selectedId <= 100 ? 1 : selectedId <= 200 ? 101 : selectedId <= 300 ? 201 : 301;
+      document.getElementById(`sec-${secStart}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+
+    document.getElementById("buyBtn").onclick = async () => {
+      if (!initData) return setMsg("playMsg", "Telegram initData missing.");
+      if (!joinedChannel) return setMsg("playMsg", "Join @tar826dvnsk750 first.");
+      if (owned.has(selectedId)) return setMsg("playMsg", `Cartella #${selectedId} is already yours.`);
+      if (takenByOthers.has(selectedId)) return setMsg("playMsg", `Cartella #${selectedId} is already taken.`);
+      try {
+        const res = await fetch(`${API_BASE}/api/buy-cartella`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData, cardId: selectedId }),
+        });
+        const data = await res.json();
+        if (!res.ok) { await loadSession(); return setMsg("playMsg", data.error || "Purchase failed."); }
+        balanceEtb = Number(data.balanceEtb || 0);
+        owned = new Set((data.owned || []).map(Number));
+        syncBal(); renderSections(); renderPreview();
+        setMsg("playMsg", `Cartella #${selectedId} locked & bought! Tap Enter Live.`);
+      } catch { setMsg("playMsg", "Network error while buying cartella."); }
+    };
+
+    function startLive(){
+      if (!owned.size) return setMsg("playMsg", "Buy at least one cartella first.");
+      switchView("v-live");
+      pool = Array.from({length:75},(_,i)=>i+1);
+      called.clear(); marks.clear(); clearInterval(drawTimer);
+      setMsg("liveMsg", `Playing with Cartella #${[...owned][0]}.`);
+      renderMaster(); renderLiveCard();
+      drawTimer = setInterval(()=>{
+        if(!pool.length) return clearInterval(drawTimer);
+        const idx = Math.floor(Math.random()*pool.length);
+        const n = pool.splice(idx,1)[0];
+        called.add(n);
+        const letter = n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
+        document.getElementById("ballText").textContent = `${letter}-${n}`;
+        document.getElementById("calledCount").textContent = `${called.size} / 75`;
+        if(document.getElementById("autoMark").checked){
+          const g = makeCard([...owned][0]);
+          if(g.includes(n)) marks.add(n);
+        }
+        renderMaster(); renderLiveCard();
+      }, 2200);
+    }
+
+    document.getElementById("enterBtn").onclick = startLive;
+
+    document.getElementById("claimBtn").onclick = () => {
+      const id = [...owned][0] || selectedId;
+      const g = makeCard(id);
+      const hit = idx => idx===12 || marks.has(g[idx]);
+      const lines = [
+        [0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],
+        [0,5,10,15,20],[1,6,11,16,21],[2,7,12,17,22],[3,8,13,18,23],[4,9,14,19,24],
+        [0,6,12,18,24],[4,8,12,16,20]
+      ];
+      if(lines.some(l=>l.every(hit))){
+        clearInterval(drawTimer);
+        document.getElementById("winText").textContent = `Cartella #${id} won!`;
+        document.getElementById("winModal").classList.add("show");
+      } else { setMsg("liveMsg", "No BINGO line yet."); }
+    };
+
+    function closeWin(){ document.getElementById("winModal").classList.remove("show"); switchView("v-play"); }
+
+    setInterval(()=>{ timer = timer<=1 ? 45 : timer-1; document.getElementById("timer").textContent = timer+"s"; }, 1000);
+
+    syncBal(); renderSections(); renderPreview(); renderMaster(); renderLiveCard(); loadSession();
+  </script>
+</body>
+</html>
