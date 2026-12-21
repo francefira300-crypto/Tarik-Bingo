@@ -22,7 +22,7 @@
     .meta { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted); margin-bottom:10px; }
     .meta strong { color:#fff; }
     .bar { display:flex; gap:8px; margin-bottom:10px; }
-    .input { flex:1; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:#fff; font-size:13px; }
+    .input { flex:1; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:#fff; font-size:13px; width:100%; }
     .btn { padding:10px 12px; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-size:13px; }
     .btn.primary { background:var(--accent); color:#04101d; }
     .btn.ok { background:var(--ok); color:#052e16; }
@@ -112,7 +112,7 @@
         <div class="ball">
           <div style="font-size:10px;color:#bae6fd;">CALLED BALL</div>
           <div class="n" id="ballText">-</div>
-          <div style="font-size:11px;" id="calledCount">0 / 32</div>
+          <div style="font-size:11px;" id="calledCount">0 / 40</div>
         </div>
         <div class="card-box" style="padding:10px;">
           <label style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;">
@@ -132,18 +132,62 @@
 
   <section id="v-wallet" class="view">
     <div class="card-box">
-      <h3 style="margin-top:0;">Wallet</h3>
-      <p>Balance: <strong id="wBal">0</strong> ETB</p>
-      <p id="channelState" style="font-size:13px;color:var(--muted);">Channel status: Checking...</p>
-
-      <hr style="border:0;border-top:1px solid var(--line);margin:12px 0;" />
-      <h4 style="margin:0 0 8px;">Deposit ETB (Min 50 ETB • Admin Approval)</h4>
-      <div class="bar">
-        <input class="input" id="depAmount" type="number" min="50" placeholder="Amount (min 50 ETB)" />
-        <input class="input" id="depRef" type="text" placeholder="Tx Ref (e.g. CBE123)" />
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div>
+          <div style="font-weight:900;font-size:15px;">Tarik Bingo Wallet</div>
+          <div id="channelState" style="font-size:12px;color:var(--muted);">Channel status: Checking...</div>
+        </div>
+        <div class="pill"><span id="wBal">0</span> ETB</div>
       </div>
-      <button class="btn primary" id="depSubmit" type="button" style="width:100%;">Submit Deposit Request</button>
-      <div class="msg" id="depMsg">Minimum deposit is 50 ETB. Submit reference for admin approval.</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div class="section-box" style="margin:0;">
+          <div style="font-size:10px;color:var(--muted);font-weight:800;">MAIN BALANCE</div>
+          <div style="font-size:20px;font-weight:900;margin-top:4px;"><span id="mainBal">0.00</span> <small style="font-size:11px;color:var(--muted);">ETB</small></div>
+        </div>
+        <div class="section-box" style="margin:0;">
+          <div style="font-size:10px;color:var(--accent);font-weight:800;">BONUS BALANCE</div>
+          <div style="font-size:20px;font-weight:900;margin-top:4px;"><span id="bonusBal">0.00</span> <small style="font-size:11px;color:var(--muted);">ETB</small></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
+        <button class="btn primary" id="tabBtnDep" type="button" onclick="switchWalletTab('dep')">Deposit</button>
+        <button class="btn ghost" id="tabBtnWd" type="button" onclick="switchWalletTab('wd')">Withdraw</button>
+        <button class="btn ghost" id="tabBtnLed" type="button" onclick="switchWalletTab('led')">Ledger</button>
+      </div>
+
+      <div id="w-tab-dep">
+        <h4 style="margin:0 0 8px;">Deposit ETB (Min 50 ETB • Admin Approval)</h4>
+        <div class="bar">
+          <input class="input" id="depAmount" type="number" min="50" placeholder="Amount (min 50 ETB)" />
+          <input class="input" id="depRef" type="text" placeholder="Tx Ref (e.g. CBE123)" />
+        </div>
+        <button class="btn primary" id="depSubmit" type="button" style="width:100%;">Submit Deposit Request</button>
+        <div class="msg" id="depMsg">Minimum deposit is 50 ETB. Submit reference for admin approval.</div>
+      </div>
+
+      <div id="w-tab-wd" style="display:none;">
+        <h4 style="margin:0 0 8px;">Withdraw ETB (Min 50 ETB)</h4>
+        <div style="display:grid;gap:8px;">
+          <input class="input" id="wdAmount" type="number" min="50" placeholder="Amount (min 50 ETB)" />
+          <select class="input" id="wdProvider">
+            <option value="CBE">Commercial Bank of Ethiopia (CBE)</option>
+            <option value="Telebirr">Telebirr</option>
+            <option value="M-Pesa">M-Pesa</option>
+            <option value="Abyssinia">Bank of Abyssinia</option>
+          </select>
+          <input class="input" id="wdName" type="text" placeholder="Account holder full name" />
+          <input class="input" id="wdAccount" type="text" placeholder="Account number or phone" />
+          <button class="btn ok" id="wdSubmit" type="button" style="width:100%;">Submit Withdrawal Request</button>
+        </div>
+        <div class="msg" id="wdMsg">Withdrawals are reviewed by admin from Main Balance.</div>
+      </div>
+
+      <div id="w-tab-led" style="display:none;">
+        <h4 style="margin:0 0 8px;">Recent Ledger</h4>
+        <div id="ledgerList" style="font-size:12px;color:var(--muted);">No transactions yet.</div>
+      </div>
     </div>
 
     <div class="card-box" id="adminBox" style="display:none;">
@@ -181,7 +225,7 @@
     const API_BASE = "https://tarik-bingo-backend.onrender.com";
     const MAX_CARTELLA = 400;
     const MIN_DEPOSIT_ETB = 50;
-    const MAX_CALLS = 32; // Murtaa'aa qofa waama (75 guutuu hin waamu)
+    const MAX_CALLS = 40;
     const SECTIONS = [
       { label: "Section 1", start: 1, end: 100 },
       { label: "Section 2", start: 101, end: 200 },
@@ -193,6 +237,7 @@
     let initData = "";
     let currentUserId = "";
     let joinedChannel = false;
+    let bonusClaimed = false;
     let isAdmin = false;
 
     try {
@@ -206,11 +251,31 @@
       }
     } catch {}
 
-    let balanceEtb = 0, selectedId = null, timer = 45, pool = [], called = new Set(), marks = new Set(), drawTimer = null;
-    let owned = new Set(), takenByOthers = new Set();
+    let balanceEtb = 0, selectedId = null, timer = 45, pool = [], called = new Set(), marks = new Set(), drawTimer = null, roundEnded = false;
+    let owned = new Set(), takenByOthers = new Set(), ledger = [];
     const cols = [[1,15],[16,30],[31,45],[46,60],[61,75]];
 
     function setMsg(id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; }
+
+    function addLedger(label, amountEtb, status = "Recorded") {
+      ledger.unshift({ label, amountEtb, status, time: new Date().toLocaleTimeString() });
+      ledger = ledger.slice(0, 20);
+      renderLedger();
+    }
+
+    function renderLedger() {
+      const el = document.getElementById("ledgerList");
+      if (!ledger.length) {
+        el.innerHTML = "No transactions yet.";
+        return;
+      }
+      el.innerHTML = ledger.map(item => `
+        <div class="dep-item">
+          <div><strong>${item.label}</strong> • <strong>${item.amountEtb} ETB</strong></div>
+          <div style="color:var(--muted);margin-top:2px;">${item.status} • ${item.time}</div>
+        </div>
+      `).join("");
+    }
 
     function makeCard(seed) {
       let s = (seed * 9301 + 49297) % 233280;
@@ -227,13 +292,27 @@
     }
 
     function syncBal(){
+      const bonusDisplay = bonusClaimed ? Math.min(balanceEtb, 30) : 0;
+      const mainDisplay = Math.max(balanceEtb - bonusDisplay, 0);
       document.getElementById("bal").textContent = balanceEtb;
       document.getElementById("wBal").textContent = balanceEtb;
+      document.getElementById("mainBal").textContent = mainDisplay.toFixed(2);
+      document.getElementById("bonusBal").textContent = bonusDisplay.toFixed(2);
       document.getElementById("channelState").textContent = joinedChannel
         ? "Channel status: Verified (@tar826dvnsk750)"
         : "Channel status: Not joined (@tar826dvnsk750)";
       document.getElementById("adminBox").style.display = isAdmin ? "block" : "none";
     }
+
+    window.switchWalletTab = function(tab) {
+      document.getElementById("w-tab-dep").style.display = tab === "dep" ? "block" : "none";
+      document.getElementById("w-tab-wd").style.display  = tab === "wd"  ? "block" : "none";
+      document.getElementById("w-tab-led").style.display = tab === "led" ? "block" : "none";
+
+      document.getElementById("tabBtnDep").className = "btn " + (tab === "dep" ? "primary" : "ghost");
+      document.getElementById("tabBtnWd").className  = "btn " + (tab === "wd"  ? "primary" : "ghost");
+      document.getElementById("tabBtnLed").className = "btn " + (tab === "led" ? "primary" : "ghost");
+    };
 
     function renderSections(){
       const container = document.getElementById("sectionsContainer");
@@ -298,7 +377,6 @@
       });
     }
 
-    // Column-wise 1-75 board: B(1-15), I(16-30), N(31-45), G(46-60), O(61-75)
     function renderMaster(){
       const el = document.getElementById("masterGrid"); el.innerHTML = "";
       for (let r = 0; r < 15; r++) {
@@ -331,7 +409,7 @@
         const isHit = i===12 || marks.has(v);
         b.className = "cell" + (i===12 ? " free" : "") + (isHit ? " marked" : "");
         b.textContent = v==="FREE" ? "★" : v;
-        b.onclick = () => { if(i===12||!called.has(v))return; marks.has(v)?marks.delete(v):marks.add(v); renderLiveCard(); };
+        b.onclick = () => { if(roundEnded||i===12||!called.has(v))return; marks.has(v)?marks.delete(v):marks.add(v); renderLiveCard(); };
         el.appendChild(b);
       });
     }
@@ -398,6 +476,7 @@
         document.getElementById("roundLbl").textContent = data.roundId || 1;
         balanceEtb = Number(data.user?.balanceEtb || 0);
         joinedChannel = Boolean(data.user?.joinedChannel);
+        bonusClaimed = Boolean(data.user?.bonusClaimed);
         isAdmin = Boolean(data.isAdmin);
         owned = new Set((data.user?.owned || []).map(Number));
         takenByOthers = new Set(
@@ -444,9 +523,38 @@
         if (!res.ok) return setMsg("depMsg", data.error || "Deposit request failed.");
         document.getElementById("depAmount").value = "";
         document.getElementById("depRef").value = "";
+        addLedger(`Deposit #${data.deposit.id}`, amountEtb, "Pending");
         setMsg("depMsg", `Deposit #${data.deposit.id} (${amountEtb} ETB) sent for admin approval.`);
         if (isAdmin) loadAdminDeposits();
       } catch { setMsg("depMsg", "Network error while sending deposit."); }
+    };
+
+    document.getElementById("wdSubmit").onclick = async () => {
+      const amountEtb = Number(document.getElementById("wdAmount").value);
+      const provider  = document.getElementById("wdProvider").value;
+      const fullName  = document.getElementById("wdName").value.trim();
+      const account   = document.getElementById("wdAccount").value.trim();
+      if (!initData) return setMsg("wdMsg", "Open inside Telegram to withdraw.");
+      if (!amountEtb || amountEtb < MIN_DEPOSIT_ETB) return setMsg("wdMsg", `Minimum withdrawal is ${MIN_DEPOSIT_ETB} ETB.`);
+      if (!fullName || !account) return setMsg("wdMsg", "Enter account holder name and account number.");
+      try {
+        const res = await fetch(`${API_BASE}/api/withdraw-request`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData, amountEtb, provider, fullName, account }),
+        });
+        const data = await res.json();
+        if (!res.ok) return setMsg("wdMsg", data.error || "Withdrawal failed.");
+        balanceEtb = Number(data.balanceEtb ?? balanceEtb);
+        document.getElementById("wdAmount").value = "";
+        document.getElementById("wdName").value = "";
+        document.getElementById("wdAccount").value = "";
+        syncBal();
+        addLedger(`Withdraw #${data.withdrawal.id} (${provider})`, -amountEtb, "Pending");
+        setMsg("wdMsg", `Withdrawal #${data.withdrawal.id} (${amountEtb} ETB) sent for admin review.`);
+      } catch {
+        setMsg("wdMsg", "Network error while sending withdrawal.");
+      }
     };
 
     document.getElementById("searchCartella").oninput = (e) => {
@@ -483,23 +591,37 @@
         balanceEtb = Number(data.balanceEtb || 0);
         owned = new Set((data.owned || []).map(Number));
         syncBal(); renderSections(); renderPreview();
+        addLedger(`Cartella #${selectedId}`, -10, "Bought");
         setMsg("playMsg", `Cartella #${selectedId} locked & bought! Tap Enter Live.`);
       } catch { setMsg("playMsg", "Network error while buying cartella."); }
     };
+
+    function stopRound(reason) {
+      roundEnded = true;
+      clearInterval(drawTimer);
+      drawTimer = null;
+      document.getElementById("claimBtn").disabled = true;
+      setMsg("liveMsg", reason);
+    }
 
     function startLive(){
       if (!owned.size) return setMsg("playMsg", "Select and buy at least one cartella first.");
       switchView("v-live");
       pool = Array.from({length:75},(_,i)=>i+1);
       called.clear(); marks.clear(); clearInterval(drawTimer);
+      roundEnded = false;
+      document.getElementById("claimBtn").disabled = false;
       document.getElementById("ballText").textContent = "-";
       document.getElementById("calledCount").textContent = `0 / ${MAX_CALLS}`;
       setMsg("liveMsg", `Playing with Cartella #${[...owned][0]} (max ${MAX_CALLS} calls).`);
       renderMaster(); renderLiveCard();
       drawTimer = setInterval(()=>{
-        if (!pool.length || called.size >= MAX_CALLS) {
+        if (roundEnded) {
           clearInterval(drawTimer);
-          setMsg("liveMsg", `Round draw ended (${called.size}/${MAX_CALLS} called).`);
+          return;
+        }
+        if (!pool.length || called.size >= MAX_CALLS) {
+          stopRound(`Round draw ended (${called.size}/${MAX_CALLS} called).`);
           return;
         }
         const idx = Math.floor(Math.random()*pool.length);
@@ -519,6 +641,7 @@
     document.getElementById("enterBtn").onclick = startLive;
 
     document.getElementById("claimBtn").onclick = () => {
+      if (roundEnded) return setMsg("liveMsg", "This round has already ended.");
       const id = owned.size ? [...owned][0] : selectedId;
       if (!id) return setMsg("liveMsg", "Select a cartella first.");
       const g = makeCard(id);
@@ -529,8 +652,8 @@
         [0,6,12,18,24],[4,8,12,16,20]
       ];
       if(lines.some(l=>l.every(hit))){
-        clearInterval(drawTimer);
-        document.getElementById("winText").textContent = `Cartella #${id} won!`;
+        stopRound(`BINGO! Round stopped at ${called.size}/${MAX_CALLS} calls.`);
+        document.getElementById("winText").textContent = `Cartella #${id} won at ${called.size}/${MAX_CALLS} calls!`;
         document.getElementById("winModal").classList.add("show");
       } else { setMsg("liveMsg", "No BINGO line yet."); }
     };
@@ -539,7 +662,7 @@
 
     setInterval(()=>{ timer = timer<=1 ? 45 : timer-1; document.getElementById("timer").textContent = timer+"s"; }, 1000);
 
-    syncBal(); renderSections(); renderPreview(); renderMaster(); renderLiveCard(); loadSession();
+    syncBal(); renderSections(); renderPreview(); renderMaster(); renderLiveCard(); renderLedger(); loadSession();
   </script>
 </body>
 </html>
