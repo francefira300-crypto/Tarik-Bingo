@@ -384,12 +384,12 @@
     function setMsg(id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; }
 
     function populateAccountInputs() {
-      document.getElementById("cfgTbOwner").value  = PAYMENT_ACCOUNTS["TeleBirr"].owner;
-      document.getElementById("cfgTbAcct").value   = PAYMENT_ACCOUNTS["TeleBirr"].account;
-      document.getElementById("cfgCbeOwner").value = PAYMENT_ACCOUNTS["CBE Birr"].owner;
-      document.getElementById("cfgCbeAcct").value  = PAYMENT_ACCOUNTS["CBE Birr"].account;
-      document.getElementById("cfgMpOwner").value  = PAYMENT_ACCOUNTS["M-PESA"].owner;
-      document.getElementById("cfgMpAcct").value   = PAYMENT_ACCOUNTS["M-PESA"].account;
+      document.getElementById("cfgTbOwner").value   = PAYMENT_ACCOUNTS["TeleBirr"].owner;
+      document.getElementById("cfgTbAcct").value    = PAYMENT_ACCOUNTS["TeleBirr"].account;
+      document.getElementById("cfgCbeOwner").value  = PAYMENT_ACCOUNTS["CBE Birr"].owner;
+      document.getElementById("cfgCbeAcct").value   = PAYMENT_ACCOUNTS["CBE Birr"].account;
+      document.getElementById("cfgMpOwner").value   = PAYMENT_ACCOUNTS["M-PESA"].owner;
+      document.getElementById("cfgMpAcct").value    = PAYMENT_ACCOUNTS["M-PESA"].account;
     }
 
     document.getElementById("saveAccountsBtn").onclick = () => {
