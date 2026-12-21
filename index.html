@@ -6,7 +6,7 @@
   <title>Tarik Bingo (1-400)</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    :root { --bg:#070d19; --panel:#0f1a2e; --card:#13223c; --line:#23375c; --accent:#38bdf8; --ok:#22c55e; --gold:#facc15; --muted:#94a3b8; --locked:#7f1d1d; }
+    :root { --bg:#070d19; --panel:#0f1a2e; --card:#13223c; --line:#23375c; --accent:#38bdf8; --ok:#22c55e; --gold:#facc15; --muted:#94a3b8; --locked:#7f1d1d; --err:#ef4444; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:#e2e8f0; padding-bottom:76px; }
     .top { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
@@ -26,6 +26,7 @@
     .btn { padding:10px 12px; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-size:13px; }
     .btn.primary { background:var(--accent); color:#04101d; }
     .btn.ok { background:var(--ok); color:#052e16; }
+    .btn.err { background:var(--err); color:#fff; }
     .btn.ghost { background:var(--card); color:#cbd5e1; border:1px solid var(--line); }
     .btn:disabled { opacity:.5; cursor:not-allowed; }
     .cartellas { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; }
@@ -46,6 +47,8 @@
     .m-cell.hit { background:#0284c7; color:#fff; font-weight:800; }
     .ball { text-align:center; padding:12px; border-radius:14px; background:#172554; border:1px solid var(--accent); margin-bottom:10px; }
     .ball .n { font-size:26px; font-weight:900; }
+    .dep-item { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; font-size:12px; }
+    .dep-actions { display:flex; gap:8px; margin-top:8px; }
     .nav { position:fixed; bottom:0; left:0; right:0; display:grid; grid-template-columns:repeat(4,1fr); background:var(--panel); border-top:1px solid var(--line); }
     .nav button { background:none; border:none; color:var(--muted); padding:11px 4px; font-weight:800; font-size:12px; cursor:pointer; }
     .nav button.active { color:var(--accent); }
@@ -120,6 +123,23 @@
       <h3 style="margin-top:0;">Wallet</h3>
       <p>Balance: <strong id="wBal">0</strong> ETB</p>
       <p id="channelState" style="font-size:13px;color:var(--muted);">Channel status: Checking...</p>
+
+      <hr style="border:0;border-top:1px solid var(--line);margin:12px 0;" />
+      <h4 style="margin:0 0 8px;">Deposit ETB (Admin Approval)</h4>
+      <div class="bar">
+        <input class="input" id="depAmount" type="number" min="10" placeholder="Amount (ETB)" />
+        <input class="input" id="depRef" type="text" placeholder="Tx Ref (e.g. CBE123)" />
+      </div>
+      <button class="btn primary" id="depSubmit" type="button" style="width:100%;">Submit Deposit Request</button>
+      <div class="msg" id="depMsg">Send payment, then submit reference for admin approval.</div>
+    </div>
+
+    <div class="card-box" id="adminBox" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;color:var(--gold);">🛡️ Admin Deposit Approvals</h3>
+        <button class="btn ghost" id="refreshDepsBtn" type="button" style="padding:6px 10px;font-size:11px;">Refresh</button>
+      </div>
+      <div id="adminDepositsList">Loading...</div>
     </div>
   </section>
 
@@ -159,6 +179,7 @@
     let initData = "";
     let currentUserId = "";
     let joinedChannel = false;
+    let isAdmin = false;
 
     if (tg) {
       tg.ready();
@@ -195,6 +216,7 @@
       document.getElementById("channelState").textContent = joinedChannel
         ? "Channel status: Verified (@tar826dvnsk750)"
         : "Channel status: Not joined (@tar826dvnsk750)";
+      document.getElementById("adminBox").style.display = isAdmin ? "block" : "none";
     }
 
     function renderSections(){
@@ -278,6 +300,58 @@
       });
     }
 
+    async function loadAdminDeposits(){
+      if (!isAdmin || !initData) return;
+      const listEl = document.getElementById("adminDepositsList");
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/deposits`, {
+          headers: { "x-init-data": initData },
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          listEl.innerHTML = `<div style="color:#f87171;font-size:12px;">${data.error || "Failed to load deposits"}</div>`;
+          return;
+        }
+        const deps = (data.deposits || []).filter(d => d.status === "pending");
+        if (!deps.length) {
+          listEl.innerHTML = `<div style="font-size:12px;color:var(--muted);">No pending deposits.</div>`;
+          return;
+        }
+        listEl.innerHTML = "";
+        deps.forEach(d => {
+          const item = document.createElement("div");
+          item.className = "dep-item";
+          item.innerHTML = `
+            <div><strong>#${d.id}</strong> • User: <strong>${d.userId}</strong> • <strong>${d.amountEtb} ETB</strong></div>
+            <div style="color:var(--muted);margin-top:2px;">Ref: ${d.ref || "N/A"}</div>
+            <div class="dep-actions">
+              <button class="btn ok" type="button" onclick="resolveDep(${d.id}, 'approve')">Approve</button>
+              <button class="btn err" type="button" onclick="resolveDep(${d.id}, 'reject')">Reject</button>
+            </div>
+          `;
+          listEl.appendChild(item);
+        });
+      } catch {
+        listEl.innerHTML = `<div style="color:#f87171;font-size:12px;">Network error loading deposits.</div>`;
+      }
+    }
+
+    window.resolveDep = async (id, action) => {
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/deposits/${id}/resolve`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData, action }),
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || "Action failed");
+        await loadSession();
+        await loadAdminDeposits();
+      } catch {
+        alert("Network error");
+      }
+    };
+
     async function loadSession(){
       if (!initData) {
         setMsg("playMsg", "Open inside Telegram (@TarikBingo_bot) to sync balance & locks.");
@@ -295,6 +369,7 @@
         document.getElementById("roundLbl").textContent = data.roundId || 1;
         balanceEtb = Number(data.user?.balanceEtb || 0);
         joinedChannel = Boolean(data.user?.joinedChannel);
+        isAdmin = Boolean(data.isAdmin);
         owned = new Set((data.user?.owned || []).map(Number));
         takenByOthers = new Set(
           (data.locked || [])
@@ -306,6 +381,7 @@
         syncBal();
         renderSections();
         renderPreview();
+        if (isAdmin) loadAdminDeposits();
         setMsg("playMsg", joinedChannel
           ? "Pick a cartella from any section (1–400) and tap Buy Cartella."
           : "Join @tar826dvnsk750 and verify in the bot to claim 30 ETB.");
@@ -318,9 +394,33 @@
       document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
       document.getElementById(id).classList.add("active");
       document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.v===id));
+      if (id === "v-wallet" && isAdmin) loadAdminDeposits();
     }
 
     document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>switchView(b.dataset.v));
+    document.getElementById("refreshDepsBtn").onclick = loadAdminDeposits;
+
+    document.getElementById("depSubmit").onclick = async () => {
+      const amountEtb = Number(document.getElementById("depAmount").value);
+      const ref = document.getElementById("depRef").value.trim();
+      if (!initData) return setMsg("depMsg", "Open inside Telegram to submit deposit.");
+      if (!amountEtb || amountEtb < 10) return setMsg("depMsg", "Minimum deposit is 10 ETB.");
+      try {
+        const res = await fetch(`${API_BASE}/api/deposit-request`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData, amountEtb, ref }),
+        });
+        const data = await res.json();
+        if (!res.ok) return setMsg("depMsg", data.error || "Deposit request failed.");
+        document.getElementById("depAmount").value = "";
+        document.getElementById("depRef").value = "";
+        setMsg("depMsg", `Deposit #${data.deposit.id} (${amountEtb} ETB) sent for admin approval.`);
+        if (isAdmin) loadAdminDeposits();
+      } catch {
+        setMsg("depMsg", "Network error while sending deposit.");
+      }
+    };
 
     document.getElementById("searchCartella").oninput = (e) => {
       const n = Number(e.target.value.trim());
