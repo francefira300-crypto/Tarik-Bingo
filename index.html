@@ -266,6 +266,35 @@
       </div>
       <div id="adminDepositsList">Loading...</div>
     </div>
+
+    <div class="card-box" id="adminAccountsBox" style="display:none;">
+      <h3 style="margin:0 0 8px;color:var(--accent);">⚙️ Payment Accounts (Edit)</h3>
+      <div style="display:grid;gap:8px;">
+        <div class="section-box" style="margin:0;">
+          <div style="font-size:11px;font-weight:800;margin-bottom:6px;">TeleBirr</div>
+          <div class="bar" style="margin-bottom:0;">
+            <input class="input" id="cfgTbOwner" type="text" placeholder="Account Name" />
+            <input class="input" id="cfgTbAcct" type="text" placeholder="Phone Number" />
+          </div>
+        </div>
+        <div class="section-box" style="margin:0;">
+          <div style="font-size:11px;font-weight:800;margin-bottom:6px;">CBE Birr</div>
+          <div class="bar" style="margin-bottom:0;">
+            <input class="input" id="cfgCbeOwner" type="text" placeholder="Account Name" />
+            <input class="input" id="cfgCbeAcct" type="text" placeholder="Account Number" />
+          </div>
+        </div>
+        <div class="section-box" style="margin:0;">
+          <div style="font-size:11px;font-weight:800;margin-bottom:6px;">M-PESA</div>
+          <div class="bar" style="margin-bottom:0;">
+            <input class="input" id="cfgMpOwner" type="text" placeholder="Account Name" />
+            <input class="input" id="cfgMpAcct" type="text" placeholder="Phone Number" />
+          </div>
+        </div>
+        <button class="btn primary" id="saveAccountsBtn" type="button" style="width:100%;">Save Payment Accounts</button>
+      </div>
+      <div class="msg" id="acctCfgMsg">Saved locally on this device. Update DEFAULT_PAYMENT_ACCOUNTS in index.html for all users.</div>
+    </div>
   </section>
 
   <section id="v-invite" class="view">
@@ -295,11 +324,38 @@
     const MAX_CARTELLA = 400;
     const MIN_DEPOSIT_ETB = 50;
     const MAX_CALLS = 30;
-    const PAYMENT_ACCOUNTS = {
+    const DEFAULT_PAYMENT_ACCOUNTS = {
       "TeleBirr": { badge: "TB", color: "#0ea5e9", owner: "Tarik Bingo", account: "0919030679" },
       "CBE Birr": { badge: "CBE", color: "#7e22ce", owner: "Tarik Bingo", account: "1000000000000" },
-      "M-PESA": { badge: "MP", color: "#16a34a", owner: "Tarik Bingo", account: "0700000000" },
+      "M-PESA":   { badge: "MP", color: "#16a34a", owner: "Tarik Bingo", account: "0700000000" },
     };
+    const ACCT_STORAGE_KEY = "tarik_bingo_payment_accounts_v1";
+
+    function cloneAccounts(obj) {
+      return {
+        "TeleBirr": { ...obj["TeleBirr"] },
+        "CBE Birr": { ...obj["CBE Birr"] },
+        "M-PESA":   { ...obj["M-PESA"]   },
+      };
+    }
+
+    function loadPaymentAccounts() {
+      try {
+        const raw = localStorage.getItem(ACCT_STORAGE_KEY);
+        if (!raw) return cloneAccounts(DEFAULT_PAYMENT_ACCOUNTS);
+        const parsed = JSON.parse(raw);
+        return {
+          "TeleBirr": { ...DEFAULT_PAYMENT_ACCOUNTS["TeleBirr"], ...(parsed["TeleBirr"] || {}) },
+          "CBE Birr": { ...DEFAULT_PAYMENT_ACCOUNTS["CBE Birr"], ...(parsed["CBE Birr"] || {}) },
+          "M-PESA":   { ...DEFAULT_PAYMENT_ACCOUNTS["M-PESA"],   ...(parsed["M-PESA"]   || {}) },
+        };
+      } catch {
+        return cloneAccounts(DEFAULT_PAYMENT_ACCOUNTS);
+      }
+    }
+
+    let PAYMENT_ACCOUNTS = loadPaymentAccounts();
+
     const SECTIONS = [
       { label: "Section 1", start: 1, end: 100 },
       { label: "Section 2", start: 101, end: 200 },
@@ -326,6 +382,27 @@
     const cols = [[1,15],[16,30],[31,45],[46,60],[61,75]];
 
     function setMsg(id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; }
+
+    function populateAccountInputs() {
+      document.getElementById("cfgTbOwner").value  = PAYMENT_ACCOUNTS["TeleBirr"].owner;
+      document.getElementById("cfgTbAcct").value   = PAYMENT_ACCOUNTS["TeleBirr"].account;
+      document.getElementById("cfgCbeOwner").value = PAYMENT_ACCOUNTS["CBE Birr"].owner;
+      document.getElementById("cfgCbeAcct").value  = PAYMENT_ACCOUNTS["CBE Birr"].account;
+      document.getElementById("cfgMpOwner").value  = PAYMENT_ACCOUNTS["M-PESA"].owner;
+      document.getElementById("cfgMpAcct").value   = PAYMENT_ACCOUNTS["M-PESA"].account;
+    }
+
+    document.getElementById("saveAccountsBtn").onclick = () => {
+      PAYMENT_ACCOUNTS["TeleBirr"].owner   = document.getElementById("cfgTbOwner").value.trim()  || "Tarik Bingo";
+      PAYMENT_ACCOUNTS["TeleBirr"].account = document.getElementById("cfgTbAcct").value.trim()   || PAYMENT_ACCOUNTS["TeleBirr"].account;
+      PAYMENT_ACCOUNTS["CBE Birr"].owner   = document.getElementById("cfgCbeOwner").value.trim() || "Tarik Bingo";
+      PAYMENT_ACCOUNTS["CBE Birr"].account = document.getElementById("cfgCbeAcct").value.trim()  || PAYMENT_ACCOUNTS["CBE Birr"].account;
+      PAYMENT_ACCOUNTS["M-PESA"].owner     = document.getElementById("cfgMpOwner").value.trim()  || "Tarik Bingo";
+      PAYMENT_ACCOUNTS["M-PESA"].account   = document.getElementById("cfgMpAcct").value.trim()   || PAYMENT_ACCOUNTS["M-PESA"].account;
+      try { localStorage.setItem(ACCT_STORAGE_KEY, JSON.stringify(PAYMENT_ACCOUNTS)); } catch {}
+      setMsg("acctCfgMsg", "Saved! Updated payment accounts are now active.");
+      if (document.getElementById("dep-step-confirm").style.display !== "none") goToTransferStep();
+    };
 
     function addLedger(label, amountEtb, status = "Recorded") {
       ledger.unshift({ label, amountEtb, status, time: new Date().toLocaleTimeString() });
@@ -410,6 +487,8 @@
         ? "Channel status: Verified (@tar826dvnsk750)"
         : "Channel status: Not joined (@tar826dvnsk750)";
       document.getElementById("adminBox").style.display = isAdmin ? "block" : "none";
+      document.getElementById("adminAccountsBox").style.display = isAdmin ? "block" : "none";
+      if (isAdmin) populateAccountInputs();
     }
 
     window.switchWalletTab = function(tab) {
