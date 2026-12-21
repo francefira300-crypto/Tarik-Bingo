@@ -23,7 +23,7 @@
     .meta strong { color:#fff; }
     .bar { display:flex; gap:8px; margin-bottom:10px; }
     .input { flex:1; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:#fff; font-size:13px; width:100%; }
-    .btn { padding:11px 12px; border-radius:10px; border:none; font-weight:800; cursor:pointer; font-size:13px; }
+    .btn { padding:11px 12px; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-size:13px; }
     .btn.primary { background:var(--accent); color:#04101d; }
     .btn.ok { background:var(--ok); color:#052e16; }
     .btn.err { background:var(--err); color:#fff; }
@@ -38,8 +38,9 @@
     .actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
     .msg { margin-top:10px; padding:9px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--line); font-size:12px; color:#bae6fd; }
     .prev-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:13px; font-weight:800; }
-    .card5 { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
-    .cell { aspect-ratio:1; border:none; border-radius:8px; background:#1e293b; color:#fff; font-weight:800; font-size:13px; display:grid; place-items:center; }
+    .mini-card { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:8px; margin-bottom:8px; }
+    .card5 { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+    .cell { aspect-ratio:1; border:none; border-radius:7px; background:#1e293b; color:#fff; font-weight:800; font-size:12px; display:grid; place-items:center; }
     .cell.marked { background:var(--ok); color:#052e16; }
     .cell.free { background:#6d28d9; color:#fff; }
     .cell.empty { background:#0f172a; color:#475569; border:1px dashed #23375c; }
@@ -78,27 +79,27 @@
     <div class="card-box">
       <div class="meta">
         <span>Cartella Pool: <strong>1–400</strong> • Round <strong id="roundLbl">1</strong></span>
-        <span>Stake: <strong>10 ETB</strong> • <strong id="timer">45s</strong></span>
+        <span>Max <strong>3</strong> • <strong id="timer">45s</strong></span>
       </div>
       <div class="bar">
         <input class="input" id="searchCartella" type="number" min="1" max="400" placeholder="Jump to cartella (1–400)" />
         <button class="btn ghost" id="randomCartella" type="button">Random</button>
+        <button class="btn ghost" id="clearSelBtn" type="button">Clear</button>
       </div>
       <div id="sectionsContainer"></div>
       <div class="actions">
-        <button class="btn primary" id="buyBtn" type="button">Buy Cartella (-10 ETB)</button>
+        <button class="btn primary" id="buyBtn" type="button">Buy Selected (10 ETB)</button>
         <button class="btn ok" id="enterBtn" type="button">Enter Live</button>
       </div>
-      <div class="msg" id="playMsg">Select a cartella from 1–400.</div>
+      <div class="msg" id="playMsg">Select up to 3 cartellas (e.g. #38, #244, #123).</div>
     </div>
 
     <div class="card-box">
       <div class="prev-head">
-        <span>Preview: <span id="prevNum">Select a cartella</span></span>
-        <span id="prevStatus" style="font-size:11px;color:var(--muted);">Waiting</span>
+        <span>Preview: <span id="prevNum">0 selected</span></span>
+        <span id="prevStatus" style="font-size:11px;color:var(--muted);">Max 3 / round</span>
       </div>
-      <div class="bingo-hdr"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
-      <div class="card5" id="previewGrid"></div>
+      <div id="previewCards"></div>
     </div>
   </section>
 
@@ -120,8 +121,7 @@
             <span>AUTO MARK</span>
             <input type="checkbox" id="autoMark" checked />
           </label>
-          <div class="bingo-hdr"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
-          <div class="card5" id="liveGrid"></div>
+          <div id="liveCards"></div>
           <button class="btn ok" id="claimBtn" type="button" style="width:100%;margin-top:10px;">BINGO!</button>
           <div class="msg" id="liveMsg">Waiting for numbers...</div>
         </div>
@@ -322,6 +322,8 @@
   <script>
     const API_BASE = "https://tarik-bingo-backend.onrender.com";
     const MAX_CARTELLA = 400;
+    const MAX_CARTELLAS_PER_ROUND = 3;
+    const STAKE_PER_CARTELLA = 10;
     const MIN_DEPOSIT_ETB = 50;
     const MAX_CALLS = 30;
     const DEFAULT_PAYMENT_ACCOUNTS = {
@@ -355,10 +357,7 @@
     }
 
     let PAYMENT_ACCOUNTS = loadPaymentAccounts();
-
-    const SECTIONS = [
-      { label: "Section 1", start: 1, end: 400 },
-    ];
+    const SECTIONS = [{ label: "Section 1", start: 1, end: 400 }];
 
     const tg = window.Telegram?.WebApp;
     let initData = "", currentUserId = "", joinedChannel = false, bonusClaimed = false, isAdmin = false;
@@ -374,7 +373,7 @@
       }
     } catch {}
 
-    let balanceEtb = 0, selectedId = null, timer = 45, pool = [], called = new Set(), marks = new Set(), drawTimer = null, roundEnded = false;
+    let balanceEtb = 0, selectedIds = new Set(), timer = 45, pool = [], called = new Set(), marks = new Set(), drawTimer = null, roundEnded = false;
     let owned = new Set(), takenByOthers = new Set(), ledger = [];
     const cols = [[1,15],[16,30],[31,45],[46,60],[61,75]];
 
@@ -488,6 +487,11 @@
       if (isAdmin) populateAccountInputs();
     }
 
+    function updateBuyBtnLabel() {
+      const cnt = selectedIds.size || 1;
+      document.getElementById("buyBtn").textContent = `Buy Selected (${selectedIds.size * STAKE_PER_CARTELLA || STAKE_PER_CARTELLA} ETB)`;
+    }
+
     window.switchWalletTab = function(tab) {
       document.getElementById("dep-step-method").style.display  = "none";
       document.getElementById("dep-step-amount").style.display  = "none";
@@ -515,30 +519,61 @@
         for (let i = sec.start; i <= sec.end; i++) {
           const b = document.createElement("button");
           b.type = "button";
-          const isOwn = owned.has(i), isTaken = !isOwn && takenByOthers.has(i);
-          b.className = "c-btn" + (i === selectedId ? " sel" : "") + (isOwn ? " own" : "") + (isTaken ? " taken" : "");
+          const isOwn = owned.has(i), isTaken = !isOwn && takenByOthers.has(i), isSel = selectedIds.has(i);
+          b.className = "c-btn" + (isSel ? " sel" : "") + (isOwn ? " own" : "") + (isTaken ? " taken" : "");
           b.textContent = i;
           b.id = `c-btn-${i}`;
-          b.onclick = () => { selectedId = i; renderSections(); renderPreview(); };
+          b.onclick = () => {
+            if (isOwn) return setMsg("playMsg", `Cartella #${i} is already owned in Round ${currentRound}.`);
+            if (isTaken) return setMsg("playMsg", `Cartella #${i} is already taken in Round ${currentRound}.`);
+            if (selectedIds.has(i)) {
+              selectedIds.delete(i);
+            } else {
+              if (owned.size + selectedIds.size >= MAX_CARTELLAS_PER_ROUND) {
+                return setMsg("playMsg", `Maximum ${MAX_CARTELLAS_PER_ROUND} cartellas allowed per round!`);
+              }
+              selectedIds.add(i);
+            }
+            updateBuyBtnLabel(); renderSections(); renderPreview();
+          };
           grid.appendChild(b);
         }
         box.appendChild(grid); container.appendChild(box);
       });
     }
 
+    function buildCardHtml(cardId, title, badgeText, badgeColor) {
+      const cells = makeCard(cardId).map((v, i) => {
+        const isHit = i === 12 || marks.has(v);
+        const cls = "cell" + (i === 12 ? " free" : "") + (isHit ? " marked" : "");
+        return `<div class="${cls}">${v === "FREE" ? "★" : v}</div>`;
+      }).join("");
+      return `
+        <div class="mini-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11px;font-weight:800;">
+            <span>${title}</span>
+            <span style="color:${badgeColor};">${badgeText}</span>
+          </div>
+          <div class="bingo-hdr"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+          <div class="card5">${cells}</div>
+        </div>
+      `;
+    }
+
     function renderPreview(){
-      const prevNum = document.getElementById("prevNum"), st = document.getElementById("prevStatus"), el = document.getElementById("previewGrid");
-      el.innerHTML = "";
-      if (!selectedId) {
-        prevNum.textContent = "Select a cartella"; st.textContent = "No selection"; st.style.color = "var(--muted)";
-        for (let i = 0; i < 25; i++) { const d = document.createElement("div"); d.className = "cell empty"; d.textContent = i === 12 ? "★" : "·"; el.appendChild(d); }
+      const list = [...owned, ...selectedIds];
+      document.getElementById("prevNum").textContent = `${list.length} / ${MAX_CARTELLAS_PER_ROUND} cartellas`;
+      document.getElementById("prevStatus").textContent = owned.size ? `Owned: ${owned.size}` : "Select up to 3";
+      const el = document.getElementById("previewCards");
+      if (!list.length) {
+        el.innerHTML = `<div class="mini-card" style="text-align:center;color:var(--muted);font-size:12px;">Tap up to 3 cartellas (e.g. #38, #244, #123) to preview.</div>`;
         return;
       }
-      prevNum.textContent = `Cartella #${selectedId}`;
-      if (owned.has(selectedId)) { st.textContent = "Owned in Round " + currentRound + " ✓"; st.style.color = "#4ade80"; }
-      else if (takenByOthers.has(selectedId)) { st.textContent = "Locked by another player"; st.style.color = "#f87171"; }
-      else { st.textContent = "Available"; st.style.color = "var(--muted)"; }
-      makeCard(selectedId).forEach((v,i)=>{ const d = document.createElement("div"); d.className = "cell" + (i===12 ? " free" : ""); d.textContent = v==="FREE" ? "★" : v; el.appendChild(d); });
+      el.innerHTML = list.map(id =>
+        owned.has(id)
+          ? buildCardHtml(id, `CARTELA #${id}`, "OWNED ✓", "#4ade80")
+          : buildCardHtml(id, `CARTELA #${id}`, "SELECTED", "#38bdf8")
+      ).join("");
     }
 
     function renderMaster(){
@@ -549,17 +584,14 @@
       }
     }
 
-    function renderLiveCard(){
-      const id = owned.size ? [...owned][0] : selectedId, el = document.getElementById("liveGrid"); el.innerHTML = "";
-      if (!id) { for (let i = 0; i < 25; i++) { const d = document.createElement("div"); d.className = "cell empty"; d.textContent = i === 12 ? "★" : "·"; el.appendChild(d); } return; }
-      makeCard(id).forEach((v,i)=>{
-        const b = document.createElement("button"); b.type = "button";
-        const isHit = i===12 || marks.has(v);
-        b.className = "cell" + (i===12 ? " free" : "") + (isHit ? " marked" : "");
-        b.textContent = v==="FREE" ? "★" : v;
-        b.onclick = () => { if(roundEnded||i===12||!called.has(v))return; marks.has(v)?marks.delete(v):marks.add(v); renderLiveCard(); };
-        el.appendChild(b);
-      });
+    function renderLiveCards(){
+      const ids = [...owned];
+      const el = document.getElementById("liveCards");
+      if (!ids.length) {
+        el.innerHTML = `<div style="font-size:12px;color:var(--muted);">No owned cartellas in this round.</div>`;
+        return;
+      }
+      el.innerHTML = ids.map(id => buildCardHtml(id, `CARTELA #${id}`, "ACTIVE", "#38bdf8")).join("");
     }
 
     async function loadAdminDeposits(){
@@ -597,7 +629,7 @@
     };
 
     async function loadSession(){
-      if (!initData) return setMsg("playMsg", "Select a cartella from 1–400. Open in Telegram to sync.");
+      if (!initData) return setMsg("playMsg", "Select up to 3 cartellas (1–400). Open in Telegram to sync.");
       setMsg("playMsg", "Syncing with server...");
       try {
         const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 8000);
@@ -614,10 +646,10 @@
         owned = new Set((data.user?.owned || []).map(Number));
         takenByOthers = new Set((data.locked || []).filter(item => String(item.userId) !== String(data.user?.id || currentUserId)).map(item => Number(item.cardId)));
         document.getElementById("buyBtn").disabled = !joinedChannel;
-        syncBal(); renderSections(); renderPreview();
+        syncBal(); updateBuyBtnLabel(); renderSections(); renderPreview();
         if (isAdmin) loadAdminDeposits();
-        setMsg("playMsg", joinedChannel ? "Select a cartella from 1–400 and tap Buy Cartella." : "Join @tar826dvnsk750 and verify in the bot to claim 30 ETB.");
-      } catch { setMsg("playMsg", "Backend waking up or offline. Select a cartella."); }
+        setMsg("playMsg", joinedChannel ? "Select up to 3 cartellas and tap Buy Selected." : "Join @tar826dvnsk750 and verify in the bot to claim 30 ETB.");
+      } catch { setMsg("playMsg", "Backend waking up or offline. Select up to 3 cartellas."); }
     }
 
     function switchView(id){
@@ -676,34 +708,60 @@
     document.getElementById("searchCartella").oninput = (e) => {
       const n = Number(e.target.value.trim());
       if (n >= 1 && n <= MAX_CARTELLA) {
-        selectedId = n; renderSections(); renderPreview();
         document.getElementById(`c-btn-${n}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     };
 
     document.getElementById("randomCartella").onclick = () => {
-      selectedId = Math.floor(Math.random() * MAX_CARTELLA) + 1;
-      document.getElementById("searchCartella").value = selectedId;
-      renderSections(); renderPreview();
-      document.getElementById(`c-btn-${selectedId}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const remaining = MAX_CARTELLAS_PER_ROUND - (owned.size + selectedIds.size);
+      if (remaining <= 0) return setMsg("playMsg", `Maximum ${MAX_CARTELLAS_PER_ROUND} cartellas allowed per round!`);
+      let n = Math.floor(Math.random() * MAX_CARTELLA) + 1;
+      while (owned.has(n) || takenByOthers.has(n) || selectedIds.has(n)) {
+        n = (n % MAX_CARTELLA) + 1;
+      }
+      selectedIds.add(n);
+      document.getElementById("searchCartella").value = n;
+      updateBuyBtnLabel(); renderSections(); renderPreview();
+      document.getElementById(`c-btn-${n}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+
+    document.getElementById("clearSelBtn").onclick = () => {
+      selectedIds.clear();
+      updateBuyBtnLabel(); renderSections(); renderPreview();
     };
 
     document.getElementById("buyBtn").onclick = async () => {
-      if (!selectedId) return setMsg("playMsg", "Select a cartella first.");
+      if (!selectedIds.size) return setMsg("playMsg", "Select at least 1 cartella first (max 3).");
       if (!initData) return setMsg("playMsg", "Telegram initData missing.");
       if (!joinedChannel) return setMsg("playMsg", "Join @tar826dvnsk750 first.");
-      if (owned.has(selectedId)) return setMsg("playMsg", `Cartella #${selectedId} is already yours in Round ${currentRound}.`);
-      if (takenByOthers.has(selectedId)) return setMsg("playMsg", `Cartella #${selectedId} is already taken in Round ${currentRound}.`);
-      try {
-        const res = await fetch(`${API_BASE}/api/buy-cartella`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, cardId: selectedId }) });
-        const data = await res.json();
-        if (!res.ok) { await loadSession(); return setMsg("playMsg", data.error || "Purchase failed."); }
-        balanceEtb = Number(data.balanceEtb || 0);
-        owned = new Set((data.owned || []).map(Number));
-        syncBal(); renderSections(); renderPreview();
-        addLedger(`Cartella #${selectedId} (R${currentRound})`, -10, "Bought");
-        setMsg("playMsg", `Cartella #${selectedId} locked for Round ${currentRound}! Tap Enter Live.`);
-      } catch { setMsg("playMsg", "Network error while buying cartella."); }
+      if (owned.size + selectedIds.size > MAX_CARTELLAS_PER_ROUND) {
+        return setMsg("playMsg", `Maximum ${MAX_CARTELLAS_PER_ROUND} cartellas allowed per round!`);
+      }
+      const toBuy = [...selectedIds];
+      let boughtCount = 0;
+      for (const cardId of toBuy) {
+        try {
+          const res = await fetch(`${API_BASE}/api/buy-cartella`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ initData, cardId }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            setMsg("playMsg", data.error || `Failed to buy #${cardId}.`);
+            break;
+          }
+          balanceEtb = Number(data.balanceEtb ?? balanceEtb);
+          owned = new Set((data.owned || []).map(Number));
+          selectedIds.delete(cardId);
+          boughtCount += 1;
+          addLedger(`Cartella #${cardId} (R${currentRound})`, -STAKE_PER_CARTELLA, "Bought");
+        } catch {
+          setMsg("playMsg", `Network error while buying #${cardId}.`);
+          break;
+        }
+      }
+      syncBal(); updateBuyBtnLabel(); renderSections(); renderPreview();
+      if (boughtCount) setMsg("playMsg", `Purchased ${boughtCount} cartella(s) for Round ${currentRound}! Tap Enter Live.`);
     };
 
     function stopRound(reason) { roundEnded = true; clearInterval(drawTimer); drawTimer = null; document.getElementById("claimBtn").disabled = true; setMsg("liveMsg", reason); }
@@ -715,8 +773,8 @@
       document.getElementById("claimBtn").disabled = false;
       document.getElementById("ballText").textContent = "-";
       document.getElementById("calledCount").textContent = `0 / ${MAX_CALLS}`;
-      setMsg("liveMsg", `Round ${currentRound}: Playing with Cartella #${[...owned][0]} (max ${MAX_CALLS} calls).`);
-      renderMaster(); renderLiveCard();
+      setMsg("liveMsg", `Round ${currentRound}: Playing ${owned.size} cartella(s) (max ${MAX_CALLS} calls).`);
+      renderMaster(); renderLiveCards();
       drawTimer = setInterval(()=>{
         if (roundEnded) { clearInterval(drawTimer); return; }
         if (!pool.length || called.size >= MAX_CALLS) { stopRound(`Round ${currentRound} draw ended (${called.size}/${MAX_CALLS} called).`); return; }
@@ -725,21 +783,24 @@
         const letter = n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
         document.getElementById("ballText").textContent = `${letter}-${n}`;
         document.getElementById("calledCount").textContent = `${called.size} / ${MAX_CALLS}`;
-        if(document.getElementById("autoMark").checked && makeCard([...owned][0]).includes(n)) marks.add(n);
-        renderMaster(); renderLiveCard();
+        if (document.getElementById("autoMark").checked) {
+          for (const id of owned) {
+            if (makeCard(id).includes(n)) marks.add(n);
+          }
+        }
+        renderMaster(); renderLiveCards();
       }, 2200);
     }
 
     document.getElementById("enterBtn").onclick = startLive;
     document.getElementById("claimBtn").onclick = () => {
       if (roundEnded) return setMsg("liveMsg", "This round has already ended.");
-      const id = owned.size ? [...owned][0] : selectedId;
-      if (!id) return setMsg("liveMsg", "Select a cartella first.");
-      const g = makeCard(id), hit = idx => idx===12 || marks.has(g[idx]);
       const lines = [[0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],[0,5,10,15,20],[1,6,11,16,21],[2,7,12,17,22],[3,8,13,18,23],[4,9,14,19,24],[0,6,12,18,24],[4,8,12,16,20]];
-      if(lines.some(l=>l.every(hit))){
+      const hit = (g, idx) => idx === 12 || marks.has(g[idx]);
+      const winnerId = [...owned].find(id => { const g = makeCard(id); return lines.some(l => l.every(idx => hit(g, idx))); });
+      if (winnerId) {
         stopRound(`BINGO! Round ${currentRound} stopped at ${called.size}/${MAX_CALLS} calls.`);
-        document.getElementById("winText").textContent = `Cartella #${id} won Round ${currentRound} at ${called.size}/${MAX_CALLS} calls!`;
+        document.getElementById("winText").textContent = `Cartella #${winnerId} won Round ${currentRound} at ${called.size}/${MAX_CALLS} calls!`;
         document.getElementById("winModal").classList.add("show");
       } else setMsg("liveMsg", "No BINGO line yet.");
     };
@@ -758,16 +819,16 @@
       } else {
         currentRound += 1;
       }
-      owned.clear(); takenByOthers.clear(); called.clear(); marks.clear(); selectedId = null;
+      owned.clear(); takenByOthers.clear(); selectedIds.clear(); called.clear(); marks.clear();
       document.getElementById("roundLbl").textContent = currentRound;
-      renderSections(); renderPreview(); renderMaster(); renderLiveCard();
+      updateBuyBtnLabel(); renderSections(); renderPreview(); renderMaster(); renderLiveCards();
       await loadSession();
       switchView("v-play");
       setMsg("playMsg", `Round ${currentRound} started! All cartellas (1–400) are unlocked.`);
     };
 
     setInterval(()=>{ timer = timer<=1 ? 45 : timer-1; document.getElementById("timer").textContent = timer+"s"; }, 1000);
-    syncBal(); renderSections(); renderPreview(); renderMaster(); renderLiveCard(); renderLedger(); loadSession();
+    syncBal(); updateBuyBtnLabel(); renderSections(); renderPreview(); renderMaster(); renderLiveCards(); renderLedger(); loadSession();
   </script>
 </body>
 </html>
