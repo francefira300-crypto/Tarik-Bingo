@@ -76,6 +76,9 @@
     .m-cell.hit { background:var(--accent); color:#042f24; font-weight:800; }
     .ball { text-align:center; padding:12px; border-radius:14px; background:#103028; border:1px solid var(--gold); margin-bottom:10px; }
     .ball .n { font-size:26px; font-weight:900; color:var(--gold); }
+    .audio-bar { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px; }
+    .audio-btn { padding:7px 8px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:#ecfdf5; font-size:11px; font-weight:800; cursor:pointer; }
+    .audio-btn.on { border-color:var(--gold); color:var(--gold); background:#103028; }
     .dep-item { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; font-size:12px; }
     .dep-actions { display:flex; gap:8px; margin-top:8px; }
     .method-row { width:100%; display:flex; justify-content:space-between; align-items:center; padding:14px; border-radius:14px; border:1px solid var(--line); background:var(--bg); color:#fff; cursor:pointer; margin-bottom:10px; font-size:14px; font-weight:800; }
@@ -181,6 +184,10 @@
           <div style="font-size:10px;color:#a7f3d0;">CALLED BALL</div>
           <div class="n" id="ballText">-</div>
           <div style="font-size:11px;" id="calledCount">0 / 30</div>
+        </div>
+        <div class="audio-bar">
+          <button class="audio-btn on" id="sfxToggleBtn" type="button">🔊 SFX: ON</button>
+          <button class="audio-btn on" id="voiceToggleBtn" type="button">🗣️ VOICE: ON</button>
         </div>
         <div class="card-box" style="padding:10px;">
           <label style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;">
@@ -363,6 +370,111 @@
     const MAX_CALLS = 30;
     const LANG_KEY = "tarik_bingo_lang_v1";
     const ACCT_STORAGE_KEY = "tarik_bingo_payment_accounts_v2";
+    const SFX_KEY = "tarik_bingo_sfx_v1";
+    const VOICE_KEY = "tarik_bingo_voice_v1";
+
+    let sfxEnabled = localStorage.getItem(SFX_KEY) !== "0";
+    let voiceEnabled = localStorage.getItem(VOICE_KEY) !== "0";
+    let audioCtx = null;
+    let lastSpokenLabel = "";
+
+    function ensureAudioCtx() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        return audioCtx;
+      } catch { return null; }
+    }
+
+    function playBallChime() {
+      if (!sfxEnabled) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.11);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.25);
+      } catch {}
+    }
+
+    function playBingoFanfare() {
+      if (!sfxEnabled) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      try {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const t = ctx.currentTime + idx * 0.1;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(t); osc.stop(t + 0.3);
+        });
+      } catch {}
+    }
+
+    function speakBall(label) {
+      if (!voiceEnabled || !label || label === lastSpokenLabel) return;
+      lastSpokenLabel = label;
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const [letter, num] = String(label).split("-");
+        const spoken = currentLang === "am"
+          ? `${letter} ${num}`
+          : currentLang === "om"
+            ? `${letter}, ${num}`
+            : `${letter} ${num}`;
+        const u = new SpeechSynthesisUtterance(spoken);
+        u.lang = currentLang === "am" ? "am-ET" : "en-US";
+        u.rate = 0.96;
+        u.pitch = 1.05;
+        window.speechSynthesis.speak(u);
+      } catch {}
+    }
+
+    function syncAudioButtons() {
+      const sBtn = document.getElementById("sfxToggleBtn");
+      const vBtn = document.getElementById("voiceToggleBtn");
+      sBtn.textContent = sfxEnabled ? "🔊 SFX: ON" : "🔇 SFX: OFF";
+      sBtn.classList.toggle("on", sfxEnabled);
+      vBtn.textContent = voiceEnabled ? "🗣️ VOICE: ON" : "🤐 VOICE: OFF";
+      vBtn.classList.toggle("on", voiceEnabled);
+    }
+
+    document.getElementById("sfxToggleBtn").onclick = () => {
+      sfxEnabled = !sfxEnabled;
+      try { localStorage.setItem(SFX_KEY, sfxEnabled ? "1" : "0"); } catch {}
+      if (sfxEnabled) playBallChime();
+      syncAudioButtons();
+    };
+
+    document.getElementById("voiceToggleBtn").onclick = () => {
+      voiceEnabled = !voiceEnabled;
+      try { localStorage.setItem(VOICE_KEY, voiceEnabled ? "1" : "0"); } catch {}
+      if (voiceEnabled && lastSpokenLabel) {
+        const tmp = lastSpokenLabel; lastSpokenLabel = ""; speakBall(tmp);
+      } else if (!voiceEnabled && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      syncAudioButtons();
+    };
+
+    document.addEventListener("pointerdown", () => ensureAudioCtx(), { once: true });
 
     const I18N = {
       om: {
@@ -642,7 +754,6 @@
       g[12]="FREE"; return g;
     }
 
-    // 100% of deposits stay in Main Balance; Bonus Balance only reflects claimed bonuses (never shaving deposits)
     function syncBal(){
       const bonusDisplay = Math.max(0, Math.min(Number(bonusEtb || 0), Number(balanceEtb || 0)));
       const mainDisplay = Math.max(0, Number(balanceEtb || 0) - bonusDisplay);
@@ -817,6 +928,7 @@
 
     window.startLive = function(isWatchOnly = false){
       switchView("v-live"); roundEnded = false; roundFinishedTriggered = false;
+      ensureAudioCtx();
       document.getElementById("claimBtn").disabled = isWatchOnly || owned.size === 0;
       setMsg("liveMsg", isWatchOnly ? `Round ${currentRound}: Watching Only.` : `Round ${currentRound}: Playing ${owned.size} cartella(s).`);
       renderMaster(); renderLiveCards(); updateWatchUI(); pollRoundState();
@@ -841,6 +953,7 @@
           syncBal(); addLedger(`BINGO Win #${winnerId} (R${currentRound})`, payout, "Won");
         } catch { return setMsg("liveMsg", "Network error claiming BINGO."); }
       }
+      playBingoFanfare();
       scheduleAutoReturnToPlay("BINGO CONFIRMED!", `Cartella #${winnerId} won Round ${currentRound}! Payout: ${payout} ETB.`);
     };
 
@@ -852,7 +965,7 @@
       if (initData) {
         try { const res = await fetch(`${API_BASE}/api/next-round`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData }) }); const data = await res.json(); if (res.ok && data.roundId) serverRound = Number(data.roundId); } catch {}
       }
-      currentRound = serverRound; roundFinishedTriggered = false;
+      currentRound = serverRound; roundFinishedTriggered = false; lastSpokenLabel = "";
       owned.clear(); takenByOthers.clear(); selectedIds.clear(); called.clear(); recentCalls = []; marks.clear(); onlyWatching = false; timer = 45;
       document.getElementById("roundLbl").textContent = currentRound; document.getElementById("timer").textContent = timer + "s";
       updateBuyBtnLabel(); updateWatchUI(); renderSections(); renderPreview(); renderMaster(); renderLiveCards();
@@ -868,7 +981,7 @@
         const serverRound = Number(st.roundId || currentRound);
         if (serverRound !== currentRound) {
           if (autoReturnTimer) { clearInterval(autoReturnTimer); autoReturnTimer = null; document.getElementById("winModal").classList.remove("show"); }
-          currentRound = serverRound; roundFinishedTriggered = false;
+          currentRound = serverRound; roundFinishedTriggered = false; lastSpokenLabel = "";
           owned.clear(); takenByOthers.clear(); selectedIds.clear(); marks.clear(); onlyWatching = false; roundEnded = false;
           await loadSession(true); switchView("v-play");
         }
@@ -877,10 +990,16 @@
         document.getElementById("stRound").textContent = currentRound; document.getElementById("stSold").textContent = st.soldCount ?? 0; document.getElementById("stDerash").textContent = st.derash ?? 0;
 
         const balls = Array.isArray(st.calledBalls) ? st.calledBalls : [];
+        const prevCount = called.size;
         called = new Set(balls.map(b => Number(b.n))); recentCalls = balls.slice(-6).reverse().map(b => b.label);
         document.getElementById("calledCount").textContent = `${balls.length} / ${MAX_CALLS}`;
         if (balls.length) {
-          document.getElementById("ballText").textContent = balls[balls.length - 1].label;
+          const latest = balls[balls.length - 1];
+          document.getElementById("ballText").textContent = latest.label;
+          if (balls.length > prevCount) {
+            playBallChime();
+            speakBall(latest.label);
+          }
           if (document.getElementById("autoMark").checked && owned.size) {
             for (const b of balls) for (const id of owned) if (makeCard(id).includes(Number(b.n))) marks.add(Number(b.n));
           }
@@ -888,7 +1007,7 @@
 
         if (st.winnerClaimed) {
           const key = `${st.winnerClaimed.roundId}-${st.winnerClaimed.cardId}`;
-          if (key !== lastWinnerKey) { lastWinnerKey = key; scheduleAutoReturnToPlay("BINGO CONFIRMED!", `Winner #${st.winnerClaimed.cardId} won ${st.winnerClaimed.payout} ETB!`); }
+          if (key !== lastWinnerKey) { lastWinnerKey = key; playBingoFanfare(); scheduleAutoReturnToPlay("BINGO CONFIRMED!", `Winner #${st.winnerClaimed.cardId} won ${st.winnerClaimed.payout} ETB!`); }
         } else if (balls.length >= MAX_CALLS && !roundFinishedTriggered) {
           roundFinishedTriggered = true; scheduleAutoReturnToPlay("DRAW FINISHED", `All ${MAX_CALLS} balls called for Round ${currentRound}.`);
         }
@@ -910,6 +1029,7 @@
       else { const onPlay = document.getElementById("v-play").classList.contains("active"); if (onPlay && !autoReturnTimer) { onlyWatching = owned.size === 0; startLive(onlyWatching); } }
     }, 1000);
 
+    syncAudioButtons();
     applyLanguage(currentLang);
     syncReferralUI(); syncBal(); updateBuyBtnLabel(); updateWatchUI(); renderSections(); renderPreview(); renderMaster(); renderLiveCards(); renderLedger(); loadPaymentAccountsFromServer(); loadSession(true); pollRoundState();
   </script>
