@@ -71,6 +71,9 @@
     .q-btn { padding:9px 4px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:#e2e8f0; font-weight:800; font-size:12px; cursor:pointer; }
     .q-btn.active { background:var(--accent); color:#04101d; border-color:var(--accent); }
     .acct-box { background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:14px; margin:10px 0 14px; }
+    .ref-stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+    .ref-box { background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:12px; text-align:center; }
+    .ref-box .v { font-size:20px; font-weight:900; color:var(--ok); margin-top:4px; }
     .nav { position:fixed; bottom:0; left:0; right:0; display:grid; grid-template-columns:repeat(4,1fr); background:var(--panel); border-top:1px solid var(--line); }
     .nav button { background:none; border:none; color:var(--muted); padding:11px 4px; font-weight:800; font-size:12px; cursor:pointer; }
     .nav button.active { color:var(--accent); }
@@ -281,7 +284,33 @@
   </section>
 
   <section id="v-invite" class="view">
-    <div class="card-box"><h3 style="margin-top:0;">Invite & Earn</h3><p style="font-size:13px;color:var(--muted);">Share link: https://t.me/TarikBingo_bot</p></div>
+    <div class="card-box">
+      <h3 style="margin-top:0;color:var(--accent);">INVITE & EARN</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:0;">Earn <strong>10 ETB</strong> bonus for every friend who joins Tarik Bingo.</p>
+      <div class="ref-stats">
+        <div class="ref-box"><div style="font-size:10px;color:var(--muted);font-weight:800;">TOTAL INVITED</div><div class="v" id="refCount">0</div></div>
+        <div class="ref-box"><div style="font-size:10px;color:var(--muted);font-weight:800;">TOTAL EARNED</div><div class="v"><span id="refEarned">0.00</span> <small style="font-size:11px;">ETB</small></div></div>
+      </div>
+      <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:6px;">YOUR PERSONAL REFERRAL LINK</div>
+      <div class="bar" style="margin-bottom:0;">
+        <input class="input" id="refLinkInput" type="text" readonly value="https://t.me/TarikBingo_bot" />
+        <button class="btn ghost" id="copyRefBtn" type="button">Copy</button>
+        <button class="btn primary" id="shareRefBtn" type="button">Share</button>
+      </div>
+      <div class="msg" id="refMsg">Share your link with friends to earn 10 ETB per referral.</div>
+    </div>
+  </section>
+
+  <section id="v-promo" class="view">
+    <div class="card-box">
+      <h3 style="margin-top:0;color:var(--gold);">PROMO CODE</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:0;">Enter a valid promo code to claim bonus ETB into your balance.</p>
+      <div class="bar" style="margin-bottom:0;">
+        <input class="input" id="promoInput" type="text" placeholder="Enter promo code (e.g. TARIK20)" style="text-transform:uppercase;" />
+        <button class="btn ok" id="redeemPromoBtn" type="button">Redeem</button>
+      </div>
+      <div class="msg" id="promoMsg">Each promo code can be redeemed once per account.</div>
+    </div>
   </section>
 
   <div class="modal" id="winModal">
@@ -296,9 +325,9 @@
 
   <nav class="nav">
     <button class="active" data-v="v-play" type="button">Play</button>
-    <button data-v="v-live" type="button">Live</button>
     <button data-v="v-wallet" type="button">Wallet</button>
     <button data-v="v-invite" type="button">Invite</button>
+    <button data-v="v-promo" type="button">Promo</button>
   </nav>
 
   <script>
@@ -334,8 +363,19 @@
     const tg = window.Telegram?.WebApp;
     let initData = "", currentUserId = "", joinedChannel = false, bonusClaimed = false, isAdmin = false;
     let selectedMethod = "TeleBirr", currentRound = 1, nextRoundBusy = false, lastWinnerKey = "", autoReturnTimer = null, roundFinishedTriggered = false;
+    let referralLink = "https://t.me/TarikBingo_bot", referralCount = 0, referralEarnedEtb = 0;
     try {
-      if (tg) { tg.ready(); tg.expand(); initData = tg.initData || ""; const u = tg.initDataUnsafe?.user; if (u?.id) currentUserId = String(u.id); if (u?.username) document.getElementById("userLbl").textContent = "@" + u.username; }
+      if (tg) {
+        tg.ready(); tg.expand();
+        initData = tg.initData || "";
+        const u = tg.initDataUnsafe?.user;
+        if (u?.id) {
+          currentUserId = String(u.id);
+          referralLink = `https://t.me/TarikBingo_bot?start=ref_${currentUserId}`;
+          document.getElementById("refLinkInput").value = referralLink;
+        }
+        if (u?.username) document.getElementById("userLbl").textContent = "@" + u.username;
+      }
     } catch {}
 
     let balanceEtb = 0, selectedIds = new Set(), timer = 45, called = new Set(), recentCalls = [], marks = new Set(), roundEnded = false, onlyWatching = false;
@@ -343,6 +383,44 @@
     const cols = [[1,15],[16,30],[31,45],[46,60],[61,75]];
 
     function setMsg(id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; }
+
+    function syncReferralUI() {
+      document.getElementById("refCount").textContent = referralCount;
+      document.getElementById("refEarned").textContent = Number(referralEarnedEtb).toFixed(2);
+      document.getElementById("refLinkInput").value = referralLink;
+    }
+
+    document.getElementById("copyRefBtn").onclick = () => {
+      navigator.clipboard?.writeText(referralLink).catch(() => {});
+      setMsg("refMsg", "Referral link copied!");
+    };
+    document.getElementById("shareRefBtn").onclick = () => {
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent("Join Tarik Bingo and earn bonus ETB!")}`;
+      if (tg?.openTelegramLink) tg.openTelegramLink(shareUrl);
+      else window.open(shareUrl, "_blank");
+    };
+
+    document.getElementById("redeemPromoBtn").onclick = async () => {
+      const code = document.getElementById("promoInput").value.trim().toUpperCase();
+      if (!code) return setMsg("promoMsg", "Enter a promo code.");
+      if (!initData) return setMsg("promoMsg", "Open inside Telegram.");
+      try {
+        const res = await fetch(`${API_BASE}/api/redeem-promo`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData, code }),
+        });
+        const data = await res.json();
+        if (!res.ok) return setMsg("promoMsg", data.error || "Invalid promo code.");
+        balanceEtb = Number(data.balanceEtb ?? balanceEtb);
+        document.getElementById("promoInput").value = "";
+        syncBal();
+        addLedger(`Promo ${code}`, Number(data.rewardEtb || 0), "Redeemed");
+        setMsg("promoMsg", `Success! +${data.rewardEtb} ETB credited to your balance.`);
+      } catch {
+        setMsg("promoMsg", "Network error.");
+      }
+    };
 
     function updateStatsStrip() {
       const soldCount = Math.max(owned.size + takenByOthers.size, owned.size);
@@ -551,6 +629,10 @@
         currentRound = serverRound;
         document.getElementById("roundLbl").textContent = currentRound;
         balanceEtb = Number(data.user?.balanceEtb || 0); joinedChannel = Boolean(data.user?.joinedChannel); bonusClaimed = Boolean(data.user?.bonusClaimed); isAdmin = Boolean(data.isAdmin);
+        referralCount = Number(data.user?.referralCount || 0);
+        referralEarnedEtb = Number(data.user?.referralEarnedEtb || 0);
+        if (data.user?.referralLink) referralLink = data.user.referralLink;
+        syncReferralUI();
         owned = new Set((data.user?.owned || []).map(Number));
         takenByOthers = new Set((data.locked || []).filter(item => String(item.userId) !== String(data.user?.id || currentUserId)).map(item => Number(item.cardId)));
         syncBal(); updateBuyBtnLabel(); renderSections(); renderPreview(); renderLiveCards();
@@ -691,7 +773,8 @@
         const onLive = document.getElementById("v-live").classList.contains("active");
         const onWallet = document.getElementById("v-wallet").classList.contains("active");
         const onInvite = document.getElementById("v-invite").classList.contains("active");
-        if ((st.phase === "live" || timer <= 0) && !onLive && !onWallet && !onInvite && !autoReturnTimer) {
+        const onPromo = document.getElementById("v-promo").classList.contains("active");
+        if ((st.phase === "live" || timer <= 0) && !onLive && !onWallet && !onInvite && !onPromo && !autoReturnTimer) {
           onlyWatching = owned.size === 0; startLive(onlyWatching);
         }
         updateStatsStrip(); renderMaster(); renderLiveCards();
@@ -704,7 +787,7 @@
       else { const onPlay = document.getElementById("v-play").classList.contains("active"); if (onPlay && !autoReturnTimer) { onlyWatching = owned.size === 0; startLive(onlyWatching); } }
     }, 1000);
 
-    syncBal(); updateBuyBtnLabel(); updateWatchUI(); renderSections(); renderPreview(); renderMaster(); renderLiveCards(); renderLedger(); loadPaymentAccountsFromServer(); loadSession(true); pollRoundState();
+    syncReferralUI(); syncBal(); updateBuyBtnLabel(); updateWatchUI(); renderSections(); renderPreview(); renderMaster(); renderLiveCards(); renderLedger(); loadPaymentAccountsFromServer(); loadSession(true); pollRoundState();
   </script>
 </body>
 </html>
