@@ -269,14 +269,14 @@
     </div>
 
     <div class="card-box" id="adminAccountsBox" style="display:none;">
-      <h3 style="margin:0 0 8px;color:var(--accent);">⚙️ Payment Accounts (Edit)</h3>
+      <h3 style="margin:0 0 8px;color:var(--accent);">⚙️ Payment Accounts (Database Sync)</h3>
       <div style="display:grid;gap:8px;">
         <div class="section-box" style="margin:0;"><div class="bar" style="margin-bottom:0;"><input class="input" id="cfgTbOwner" type="text" placeholder="TB Name" /><input class="input" id="cfgTbAcct" type="text" placeholder="TB Phone" /></div></div>
         <div class="section-box" style="margin:0;"><div class="bar" style="margin-bottom:0;"><input class="input" id="cfgCbeOwner" type="text" placeholder="CBE Name" /><input class="input" id="cfgCbeAcct" type="text" placeholder="CBE Acct" /></div></div>
         <div class="section-box" style="margin:0;"><div class="bar" style="margin-bottom:0;"><input class="input" id="cfgMpOwner" type="text" placeholder="MP Name" /><input class="input" id="cfgMpAcct" type="text" placeholder="MP Phone" /></div></div>
         <button class="btn primary" id="saveAccountsBtn" type="button" style="width:100%;">Save Payment Accounts</button>
       </div>
-      <div class="msg" id="acctCfgMsg">Saved locally on this device.</div>
+      <div class="msg" id="acctCfgMsg">Synced with PostgreSQL for all players.</div>
     </div>
   </section>
 
@@ -313,7 +313,7 @@
       "CBE Birr": { badge: "CBE", color: "#7e22ce", owner: "Tarik Bingo", account: "1000000000000" },
       "M-PESA":   { badge: "MP", color: "#16a34a", owner: "Tarik Bingo", account: "0700000000" },
     };
-    const ACCT_STORAGE_KEY = "tarik_bingo_payment_accounts_v1";
+    const ACCT_STORAGE_KEY = "tarik_bingo_payment_accounts_v2";
 
     function cloneAccounts(obj) { return { "TeleBirr": { ...obj["TeleBirr"] }, "CBE Birr": { ...obj["CBE Birr"] }, "M-PESA": { ...obj["M-PESA"] } }; }
     function loadPaymentAccounts() {
@@ -376,26 +376,72 @@
       document.getElementById("cfgMpOwner").value = PAYMENT_ACCOUNTS["M-PESA"].owner; document.getElementById("cfgMpAcct").value = PAYMENT_ACCOUNTS["M-PESA"].account;
     }
 
-    document.getElementById("saveAccountsBtn").onclick = () => {
+    async function loadPaymentAccountsFromServer() {
+      try {
+        const res = await fetch(`${API_BASE}/api/payment-accounts?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const srv = data.accounts || {};
+        for (const p of ["TeleBirr", "CBE Birr", "M-PESA"]) {
+          if (srv[p]) {
+            PAYMENT_ACCOUNTS[p].owner = srv[p].owner || PAYMENT_ACCOUNTS[p].owner;
+            PAYMENT_ACCOUNTS[p].account = srv[p].account || PAYMENT_ACCOUNTS[p].account;
+          }
+        }
+        try { localStorage.setItem(ACCT_STORAGE_KEY, JSON.stringify(PAYMENT_ACCOUNTS)); } catch {}
+        if (isAdmin) populateAccountInputs();
+        if (document.getElementById("dep-step-confirm").style.display !== "none") goToTransferStep();
+      } catch {}
+    }
+
+    document.getElementById("saveAccountsBtn").onclick = async () => {
       PAYMENT_ACCOUNTS["TeleBirr"].owner = document.getElementById("cfgTbOwner").value.trim() || "Tarik Bingo"; PAYMENT_ACCOUNTS["TeleBirr"].account = document.getElementById("cfgTbAcct").value.trim() || PAYMENT_ACCOUNTS["TeleBirr"].account;
       PAYMENT_ACCOUNTS["CBE Birr"].owner = document.getElementById("cfgCbeOwner").value.trim() || "Tarik Bingo"; PAYMENT_ACCOUNTS["CBE Birr"].account = document.getElementById("cfgCbeAcct").value.trim() || PAYMENT_ACCOUNTS["CBE Birr"].account;
       PAYMENT_ACCOUNTS["M-PESA"].owner = document.getElementById("cfgMpOwner").value.trim() || "Tarik Bingo"; PAYMENT_ACCOUNTS["M-PESA"].account = document.getElementById("cfgMpAcct").value.trim() || PAYMENT_ACCOUNTS["M-PESA"].account;
       try { localStorage.setItem(ACCT_STORAGE_KEY, JSON.stringify(PAYMENT_ACCOUNTS)); } catch {}
-      setMsg("acctCfgMsg", "Saved!");
-      if (document.getElementById("dep-step-confirm").style.display !== "none") goToTransferStep();
+      if (!initData) return setMsg("acctCfgMsg", "Saved locally (open in Telegram to sync).");
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/payment-accounts`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            initData,
+            accounts: {
+              "TeleBirr": { owner: PAYMENT_ACCOUNTS["TeleBirr"].owner, account: PAYMENT_ACCOUNTS["TeleBirr"].account },
+              "CBE Birr": { owner: PAYMENT_ACCOUNTS["CBE Birr"].owner, account: PAYMENT_ACCOUNTS["CBE Birr"].account },
+              "M-PESA":   { owner: PAYMENT_ACCOUNTS["M-PESA"].owner,   account: PAYMENT_ACCOUNTS["M-PESA"].account },
+            },
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return setMsg("acctCfgMsg", data.error || "Failed to save on server.");
+        setMsg("acctCfgMsg", "Saved in PostgreSQL! All players now see the new accounts.");
+        if (document.getElementById("dep-step-confirm").style.display !== "none") goToTransferStep();
+      } catch {
+        setMsg("acctCfgMsg", "Network error while saving.");
+      }
     };
 
     function addLedger(label, amountEtb, status = "Recorded") { ledger.unshift({ label, amountEtb, status, time: new Date().toLocaleTimeString() }); ledger = ledger.slice(0, 20); renderLedger(); }
     function renderLedger() { const el = document.getElementById("ledgerList"); el.innerHTML = ledger.length ? ledger.map(i => `<div class="dep-item"><div><strong>${i.label}</strong> • <strong>${i.amountEtb} ETB</strong></div><div style="color:var(--muted);margin-top:2px;">${i.status} • ${i.time}</div></div>`).join("") : "No transactions yet."; }
 
     function showDepStep(step) { document.getElementById("dep-step-method").style.display = step === "method" ? "block" : "none"; document.getElementById("dep-step-amount").style.display = step === "amount" ? "block" : "none"; document.getElementById("dep-step-confirm").style.display = step === "confirm" ? "block" : "none"; }
-    window.selectDepMethod = (m) => { selectedMethod = m; const c = PAYMENT_ACCOUNTS[m] || PAYMENT_ACCOUNTS["TeleBirr"]; const b = document.getElementById("depMethodBadge"); b.textContent = c.badge; b.style.background = c.color; document.getElementById("depMethodName").textContent = m; showDepStep("amount"); };
+    window.selectDepMethod = async (m) => {
+      selectedMethod = m;
+      await loadPaymentAccountsFromServer();
+      const c = PAYMENT_ACCOUNTS[m] || PAYMENT_ACCOUNTS["TeleBirr"];
+      const b = document.getElementById("depMethodBadge");
+      b.textContent = c.badge; b.style.background = c.color;
+      document.getElementById("depMethodName").textContent = m;
+      showDepStep("amount");
+    };
     window.backToMethods = () => showDepStep("method");
     window.backToAmount = () => showDepStep("amount");
     window.setQuickAmount = (v) => { document.getElementById("depAmount").value = v; document.querySelectorAll(".q-btn").forEach(b => b.classList.toggle("active", b.textContent.startsWith(v + " "))); };
-    window.goToTransferStep = () => {
+    window.goToTransferStep = async () => {
       const amt = Number(document.getElementById("depAmount").value);
       if (!Number.isFinite(amt) || amt < MIN_DEPOSIT_ETB) return setMsg("depMsgAmt", `Minimum deposit is ${MIN_DEPOSIT_ETB} ETB.`);
+      await loadPaymentAccountsFromServer();
       const c = PAYMENT_ACCOUNTS[selectedMethod] || PAYMENT_ACCOUNTS["TeleBirr"];
       document.getElementById("cfmProvider").textContent = selectedMethod; document.getElementById("cfmOwner").textContent = c.owner; document.getElementById("cfmAmount").textContent = `${amt.toFixed(2)} ETB`; document.getElementById("cfmAccount").textContent = c.account;
       document.getElementById("cfmGuide").textContent = `Transfer ${amt.toFixed(2)} ETB to ${selectedMethod} (${c.account}), then paste SMS below.`;
@@ -426,7 +472,7 @@
 
     window.switchWalletTab = (tab) => {
       document.getElementById("dep-step-method").style.display = "none"; document.getElementById("dep-step-amount").style.display = "none"; document.getElementById("dep-step-confirm").style.display = "none";
-      if (tab === "dep") showDepStep("method");
+      if (tab === "dep") { showDepStep("method"); loadPaymentAccountsFromServer(); }
       document.getElementById("w-tab-wd").style.display = tab === "wd" ? "block" : "none"; document.getElementById("w-tab-led").style.display = tab === "led" ? "block" : "none";
       document.getElementById("tabBtnDep").className = "btn " + (tab === "dep" ? "light" : "ghost"); document.getElementById("tabBtnWd").className = "btn " + (tab === "wd" ? "light" : "ghost"); document.getElementById("tabBtnLed").className = "btn " + (tab === "led" ? "light" : "ghost");
     };
@@ -513,7 +559,7 @@
       } catch {}
     }
 
-    function switchView(id){ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active")); document.getElementById(id).classList.add("active"); document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.v===id)); if (id === "v-wallet" && isAdmin) loadAdminDeposits(); }
+    function switchView(id){ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active")); document.getElementById(id).classList.add("active"); document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.v===id)); if (id === "v-wallet") { loadPaymentAccountsFromServer(); if (isAdmin) loadAdminDeposits(); } }
     document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>switchView(b.dataset.v));
     document.getElementById("refreshDepsBtn").onclick = loadAdminDeposits;
 
@@ -554,37 +600,21 @@
 
     function scheduleAutoReturnToPlay(titleText, bodyText) {
       if (autoReturnTimer) return;
-      roundEnded = true;
-      document.getElementById("claimBtn").disabled = true;
-      document.querySelector("#winModal h2").textContent = titleText;
-      document.getElementById("winText").textContent = bodyText;
-      document.getElementById("winModal").classList.add("show");
-      let left = 3;
-      document.getElementById("nextRoundSec").textContent = left + "s";
-      document.getElementById("nextRoundBar").style.width = "100%";
-
+      roundEnded = true; document.getElementById("claimBtn").disabled = true;
+      document.querySelector("#winModal h2").textContent = titleText; document.getElementById("winText").textContent = bodyText; document.getElementById("winModal").classList.add("show");
+      let left = 3; document.getElementById("nextRoundSec").textContent = left + "s"; document.getElementById("nextRoundBar").style.width = "100%";
       autoReturnTimer = setInterval(async () => {
         left -= 1;
-        if (left > 0) {
-          document.getElementById("nextRoundSec").textContent = left + "s";
-          document.getElementById("nextRoundBar").style.width = `${(left / 3) * 100}%`;
-        } else {
-          clearInterval(autoReturnTimer);
-          autoReturnTimer = null;
-          document.getElementById("winModal").classList.remove("show");
-          await nextRound();
-        }
+        if (left > 0) { document.getElementById("nextRoundSec").textContent = left + "s"; document.getElementById("nextRoundBar").style.width = `${(left / 3) * 100}%`; }
+        else { clearInterval(autoReturnTimer); autoReturnTimer = null; document.getElementById("winModal").classList.remove("show"); await nextRound(); }
       }, 1000);
     }
 
     window.startLive = function(isWatchOnly = false){
-      switchView("v-live");
-      roundEnded = false;
-      roundFinishedTriggered = false;
+      switchView("v-live"); roundEnded = false; roundFinishedTriggered = false;
       document.getElementById("claimBtn").disabled = isWatchOnly || owned.size === 0;
       setMsg("liveMsg", isWatchOnly ? `Round ${currentRound}: Watching Only.` : `Round ${currentRound}: Playing ${owned.size} cartella(s).`);
-      renderMaster(); renderLiveCards(); updateWatchUI();
-      pollRoundState();
+      renderMaster(); renderLiveCards(); updateWatchUI(); pollRoundState();
     };
 
     document.getElementById("enterBtn").onclick = () => startLive(onlyWatching && owned.size === 0);
@@ -596,7 +626,6 @@
       const hit = (g, idx) => idx === 12 || marks.has(g[idx]);
       const winnerId = [...owned].find(id => { const g = makeCard(id); return lines.some(l => l.every(idx => hit(g, idx))); });
       if (!winnerId) return setMsg("liveMsg", "No BINGO line yet.");
-
       let payout = 0;
       if (initData) {
         try {
@@ -613,8 +642,7 @@
     window.nextRound = async function() {
       if (nextRoundBusy) return; nextRoundBusy = true;
       if (autoReturnTimer) { clearInterval(autoReturnTimer); autoReturnTimer = null; }
-      document.getElementById("winModal").classList.remove("show");
-      roundEnded = true;
+      document.getElementById("winModal").classList.remove("show"); roundEnded = true;
       let serverRound = currentRound + 1;
       if (initData) {
         try { const res = await fetch(`${API_BASE}/api/next-round`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData }) }); const data = await res.json(); if (res.ok && data.roundId) serverRound = Number(data.roundId); } catch {}
@@ -623,10 +651,8 @@
       owned.clear(); takenByOthers.clear(); selectedIds.clear(); called.clear(); recentCalls = []; marks.clear(); onlyWatching = false; timer = 45;
       document.getElementById("roundLbl").textContent = currentRound; document.getElementById("timer").textContent = timer + "s";
       updateBuyBtnLabel(); updateWatchUI(); renderSections(); renderPreview(); renderMaster(); renderLiveCards();
-      await loadSession(true);
-      switchView("v-play");
-      setMsg("playMsg", `Round ${currentRound} started! Pick 1 to 3 cartellas.`);
-      nextRoundBusy = false;
+      await loadSession(true); switchView("v-play");
+      setMsg("playMsg", `Round ${currentRound} started! Pick 1 to 3 cartellas.`); nextRoundBusy = false;
     };
 
     async function pollRoundState() {
@@ -639,8 +665,7 @@
           if (autoReturnTimer) { clearInterval(autoReturnTimer); autoReturnTimer = null; document.getElementById("winModal").classList.remove("show"); }
           currentRound = serverRound; roundFinishedTriggered = false;
           owned.clear(); takenByOthers.clear(); selectedIds.clear(); marks.clear(); onlyWatching = false; roundEnded = false;
-          await loadSession(true);
-          switchView("v-play");
+          await loadSession(true); switchView("v-play");
         }
         timer = Number(st.secondsLeft ?? timer);
         document.getElementById("roundLbl").textContent = currentRound; document.getElementById("timer").textContent = timer + "s";
@@ -658,21 +683,16 @@
 
         if (st.winnerClaimed) {
           const key = `${st.winnerClaimed.roundId}-${st.winnerClaimed.cardId}`;
-          if (key !== lastWinnerKey) {
-            lastWinnerKey = key;
-            scheduleAutoReturnToPlay("BINGO CONFIRMED!", `Winner #${st.winnerClaimed.cardId} won ${st.winnerClaimed.payout} ETB!`);
-          }
+          if (key !== lastWinnerKey) { lastWinnerKey = key; scheduleAutoReturnToPlay("BINGO CONFIRMED!", `Winner #${st.winnerClaimed.cardId} won ${st.winnerClaimed.payout} ETB!`); }
         } else if (balls.length >= MAX_CALLS && !roundFinishedTriggered) {
-          roundFinishedTriggered = true;
-          scheduleAutoReturnToPlay("DRAW FINISHED", `All ${MAX_CALLS} balls called for Round ${currentRound}.`);
+          roundFinishedTriggered = true; scheduleAutoReturnToPlay("DRAW FINISHED", `All ${MAX_CALLS} balls called for Round ${currentRound}.`);
         }
 
         const onLive = document.getElementById("v-live").classList.contains("active");
         const onWallet = document.getElementById("v-wallet").classList.contains("active");
         const onInvite = document.getElementById("v-invite").classList.contains("active");
         if ((st.phase === "live" || timer <= 0) && !onLive && !onWallet && !onInvite && !autoReturnTimer) {
-          onlyWatching = owned.size === 0;
-          startLive(onlyWatching);
+          onlyWatching = owned.size === 0; startLive(onlyWatching);
         }
         updateStatsStrip(); renderMaster(); renderLiveCards();
       } catch {}
@@ -680,19 +700,11 @@
 
     setInterval(pollRoundState, 2000);
     setInterval(()=>{
-      if (timer > 0) {
-        timer -= 1;
-        document.getElementById("timer").textContent = timer + "s";
-      } else {
-        const onPlay = document.getElementById("v-play").classList.contains("active");
-        if (onPlay && !autoReturnTimer) {
-          onlyWatching = owned.size === 0;
-          startLive(onlyWatching);
-        }
-      }
+      if (timer > 0) { timer -= 1; document.getElementById("timer").textContent = timer + "s"; }
+      else { const onPlay = document.getElementById("v-play").classList.contains("active"); if (onPlay && !autoReturnTimer) { onlyWatching = owned.size === 0; startLive(onlyWatching); } }
     }, 1000);
 
-    syncBal(); updateBuyBtnLabel(); updateWatchUI(); renderSections(); renderPreview(); renderMaster(); renderLiveCards(); renderLedger(); loadSession(true); pollRoundState();
+    syncBal(); updateBuyBtnLabel(); updateWatchUI(); renderSections(); renderPreview(); renderMaster(); renderLiveCards(); renderLedger(); loadPaymentAccountsFromServer(); loadSession(true); pollRoundState();
   </script>
 </body>
 </html>
