@@ -79,6 +79,7 @@
     .audio-bar { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px; }
     .audio-btn { padding:7px 8px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:#ecfdf5; font-size:11px; font-weight:800; cursor:pointer; }
     .audio-btn.on { border-color:var(--gold); color:var(--gold); background:#103028; }
+    .auto-pill { margin-top:10px; padding:8px 10px; border-radius:10px; background:var(--bg); border:1px solid var(--gold); color:var(--gold); font-size:11px; font-weight:900; text-align:center; letter-spacing:.4px; }
     .dep-item { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; font-size:12px; }
     .dep-actions { display:flex; gap:8px; margin-top:8px; }
     .method-row { width:100%; display:flex; justify-content:space-between; align-items:center; padding:14px; border-radius:14px; border:1px solid var(--line); background:var(--bg); color:#fff; cursor:pointer; margin-bottom:10px; font-size:14px; font-weight:800; }
@@ -195,9 +196,7 @@
             <input type="checkbox" id="autoMark" checked />
           </label>
           <div id="liveCards"></div>
-          <button class="btn ok" id="claimBtn" type="button" style="width:100%;margin-top:10px;">BINGO!</button>
-          <button class="btn ghost" type="button" onclick="nextRound()" style="width:100%;margin-top:6px;">Next Round</button>
-          <div class="msg" id="liveMsg">Waiting for numbers...</div>
+          <div class="auto-pill" id="autoBingoStatus">⚡ AUTOMATIC BINGO</div>
         </div>
       </div>
     </div>
@@ -434,12 +433,7 @@
         if (!("speechSynthesis" in window)) return;
         window.speechSynthesis.cancel();
         const [letter, num] = String(label).split("-");
-        const spoken = currentLang === "am"
-          ? `${letter} ${num}`
-          : currentLang === "om"
-            ? `${letter}, ${num}`
-            : `${letter} ${num}`;
-        const u = new SpeechSynthesisUtterance(spoken);
+        const u = new SpeechSynthesisUtterance(`${letter} ${num}`);
         u.lang = currentLang === "am" ? "am-ET" : "en-US";
         u.rate = 0.96;
         u.pitch = 1.05;
@@ -487,7 +481,8 @@
         totalInvited: "KAN AFEERAMNE", totalEarned: "KAN ARGATAME", refLink: "LINKII AFEERRAA KEE",
         copy: "Garagalchi", share: "Qoodi", promoTitle: "KOODII PIROOMOO",
         promoDesc: "Koodii piroomoo galchuun bonus ETB argadhu.", redeem: "Fudhadhu",
-        searchPh: "Lakkoofsa kaarteellaa (1–400)", promoPh: "Koodii piroomoo galchi"
+        searchPh: "Lakkoofsa kaarteellaa (1–400)", promoPh: "Koodii piroomoo galchi",
+        autoBingo: "⚡ AUTOMATIC BINGO"
       },
       en: {
         navPlay: "Play", navWallet: "Wallet", navInvite: "Invite", navPromo: "Promo",
@@ -499,7 +494,8 @@
         totalInvited: "TOTAL INVITED", totalEarned: "TOTAL EARNED", refLink: "YOUR PERSONAL REFERRAL LINK",
         copy: "Copy", share: "Share", promoTitle: "PROMO CODE",
         promoDesc: "Enter a valid promo code to claim bonus ETB into your balance.", redeem: "Redeem",
-        searchPh: "Jump to cartella (1–400)", promoPh: "Enter promo code (e.g. TARIK20)"
+        searchPh: "Jump to cartella (1–400)", promoPh: "Enter promo code (e.g. TARIK20)",
+        autoBingo: "⚡ AUTOMATIC BINGO"
       },
       am: {
         navPlay: "ይጫወቱ", navWallet: "ቦርሳ", navInvite: "ይጋብዙ", navPromo: "ፕሮሞ",
@@ -511,7 +507,8 @@
         totalInvited: "የተጋበዙ", totalEarned: "የተገኘ", refLink: "የግል መጋበዣ ሊንክ",
         copy: "ቅዳ", share: "አጋራ", promoTitle: "የፕሮሞ ኮድ",
         promoDesc: "የፕሮሞ ኮድ ያስገቡ እና ቦነስ ያግኙ።", redeem: "ተቀበል",
-        searchPh: "ካርቴላ ይፈልጉ (1–400)", promoPh: "የፕሮሞ ኮድ ያስገቡ"
+        searchPh: "ካርቴላ ይፈልጉ (1–400)", promoPh: "የፕሮሞ ኮድ ያስገቡ",
+        autoBingo: "⚡ AUTOMATIC BINGO"
       }
     };
 
@@ -550,6 +547,7 @@
       document.getElementById("lblPromoDesc").textContent = t.promoDesc;
       document.getElementById("redeemPromoBtn").textContent = t.redeem;
       document.getElementById("promoInput").placeholder = t.promoPh;
+      document.getElementById("autoBingoStatus").textContent = t.autoBingo;
       updateBuyBtnLabel();
       updateWatchUI();
     }
@@ -581,6 +579,7 @@
     const tg = window.Telegram?.WebApp;
     let initData = "", currentUserId = "", joinedChannel = false, bonusClaimed = false, isAdmin = false;
     let selectedMethod = "TeleBirr", currentRound = 1, nextRoundBusy = false, lastWinnerKey = "", autoReturnTimer = null, roundFinishedTriggered = false;
+    let autoClaimInFlight = false, claimedRoundId = 0;
     let referralLink = "https://t.me/TarikBingo_bot", referralCount = 0, referralEarnedEtb = 0;
     try {
       if (tg) {
@@ -599,6 +598,11 @@
     let balanceEtb = 0, bonusEtb = 0, selectedIds = new Set(), timer = 45, called = new Set(), recentCalls = [], marks = new Set(), roundEnded = false, onlyWatching = false;
     let owned = new Set(), takenByOthers = new Set(), ledger = [];
     const cols = [[1,15],[16,30],[31,45],[46,60],[61,75]];
+    const BINGO_LINES = [
+      [0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],
+      [0,5,10,15,20],[1,6,11,16,21],[2,7,12,17,22],[3,8,13,18,23],[4,9,14,19,24],
+      [0,6,12,18,24],[4,8,12,16,20]
+    ];
 
     function setMsg(id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; }
 
@@ -661,7 +665,6 @@
       document.getElementById("liveWatchBanner").classList.toggle("show", watchOnly);
       document.getElementById("buyBtn").disabled = !joinedChannel || watchOnly || owned.size >= MAX_CARTELLAS_PER_ROUND;
       document.getElementById("enterBtn").textContent = owned.size ? t.enterLive : t.watchLive;
-      document.getElementById("claimBtn").disabled = roundEnded || owned.size === 0;
       updateStatsStrip();
     }
 
@@ -916,7 +919,7 @@
 
     function scheduleAutoReturnToPlay(titleText, bodyText) {
       if (autoReturnTimer) return;
-      roundEnded = true; document.getElementById("claimBtn").disabled = true;
+      roundEnded = true;
       document.querySelector("#winModal h2").textContent = titleText; document.getElementById("winText").textContent = bodyText; document.getElementById("winModal").classList.add("show");
       let left = 3; document.getElementById("nextRoundSec").textContent = left + "s"; document.getElementById("nextRoundBar").style.width = "100%";
       autoReturnTimer = setInterval(async () => {
@@ -926,36 +929,50 @@
       }, 1000);
     }
 
+    function findWinningOwnedCard() {
+      const hit = (g, idx) => idx === 12 || marks.has(g[idx]);
+      return [...owned].find(id => {
+        const g = makeCard(id);
+        return BINGO_LINES.some(line => line.every(idx => hit(g, idx)));
+      });
+    }
+
+    async function tryAutoClaimBingo() {
+      if (roundEnded || autoClaimInFlight || claimedRoundId === currentRound || !owned.size) return;
+      const winnerId = findWinningOwnedCard();
+      if (!winnerId) return;
+
+      autoClaimInFlight = true;
+      claimedRoundId = currentRound;
+      let payout = 0;
+      if (initData) {
+        try {
+          const res = await fetch(`${API_BASE}/api/claim-bingo`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ initData, cardId: winnerId }),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            payout = Number(data.payout || 0);
+            balanceEtb = Number(data.balanceEtb ?? balanceEtb);
+            syncBal();
+            addLedger(`AUTO BINGO Win #${winnerId} (R${currentRound})`, payout, "Won");
+          }
+        } catch {}
+      }
+      playBingoFanfare();
+      scheduleAutoReturnToPlay("BINGO CONFIRMED!", `Cartella #${winnerId} won Round ${currentRound}! Payout: ${payout} ETB.`);
+      autoClaimInFlight = false;
+    }
+
     window.startLive = function(isWatchOnly = false){
-      switchView("v-live"); roundEnded = false; roundFinishedTriggered = false;
+      switchView("v-live"); roundEnded = false; roundFinishedTriggered = false; autoClaimInFlight = false;
       ensureAudioCtx();
-      document.getElementById("claimBtn").disabled = isWatchOnly || owned.size === 0;
-      setMsg("liveMsg", isWatchOnly ? `Round ${currentRound}: Watching Only.` : `Round ${currentRound}: Playing ${owned.size} cartella(s).`);
       renderMaster(); renderLiveCards(); updateWatchUI(); pollRoundState();
     };
 
     document.getElementById("enterBtn").onclick = () => startLive(onlyWatching && owned.size === 0);
-
-    document.getElementById("claimBtn").onclick = async () => {
-      if (roundEnded) return setMsg("liveMsg", "Round ended.");
-      if (!owned.size) return setMsg("liveMsg", "Watching Only: cannot claim BINGO.");
-      const lines = [[0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],[0,5,10,15,20],[1,6,11,16,21],[2,7,12,17,22],[3,8,13,18,23],[4,9,14,19,24],[0,6,12,18,24],[4,8,12,16,20]];
-      const hit = (g, idx) => idx === 12 || marks.has(g[idx]);
-      const winnerId = [...owned].find(id => { const g = makeCard(id); return lines.some(l => l.every(idx => hit(g, idx))); });
-      if (!winnerId) return setMsg("liveMsg", "No BINGO line yet.");
-      let payout = 0;
-      if (initData) {
-        try {
-          const res = await fetch(`${API_BASE}/api/claim-bingo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, cardId: winnerId }) });
-          const data = await res.json();
-          if (!res.ok) return setMsg("liveMsg", data.error || "Claim failed.");
-          payout = Number(data.payout || 0); balanceEtb = Number(data.balanceEtb ?? balanceEtb);
-          syncBal(); addLedger(`BINGO Win #${winnerId} (R${currentRound})`, payout, "Won");
-        } catch { return setMsg("liveMsg", "Network error claiming BINGO."); }
-      }
-      playBingoFanfare();
-      scheduleAutoReturnToPlay("BINGO CONFIRMED!", `Cartella #${winnerId} won Round ${currentRound}! Payout: ${payout} ETB.`);
-    };
 
     window.nextRound = async function() {
       if (nextRoundBusy) return; nextRoundBusy = true;
@@ -965,7 +982,7 @@
       if (initData) {
         try { const res = await fetch(`${API_BASE}/api/next-round`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData }) }); const data = await res.json(); if (res.ok && data.roundId) serverRound = Number(data.roundId); } catch {}
       }
-      currentRound = serverRound; roundFinishedTriggered = false; lastSpokenLabel = "";
+      currentRound = serverRound; roundFinishedTriggered = false; autoClaimInFlight = false; claimedRoundId = 0; lastSpokenLabel = "";
       owned.clear(); takenByOthers.clear(); selectedIds.clear(); called.clear(); recentCalls = []; marks.clear(); onlyWatching = false; timer = 45;
       document.getElementById("roundLbl").textContent = currentRound; document.getElementById("timer").textContent = timer + "s";
       updateBuyBtnLabel(); updateWatchUI(); renderSections(); renderPreview(); renderMaster(); renderLiveCards();
@@ -981,7 +998,7 @@
         const serverRound = Number(st.roundId || currentRound);
         if (serverRound !== currentRound) {
           if (autoReturnTimer) { clearInterval(autoReturnTimer); autoReturnTimer = null; document.getElementById("winModal").classList.remove("show"); }
-          currentRound = serverRound; roundFinishedTriggered = false; lastSpokenLabel = "";
+          currentRound = serverRound; roundFinishedTriggered = false; autoClaimInFlight = false; claimedRoundId = 0; lastSpokenLabel = "";
           owned.clear(); takenByOthers.clear(); selectedIds.clear(); marks.clear(); onlyWatching = false; roundEnded = false;
           await loadSession(true); switchView("v-play");
         }
@@ -1010,6 +1027,8 @@
           if (key !== lastWinnerKey) { lastWinnerKey = key; playBingoFanfare(); scheduleAutoReturnToPlay("BINGO CONFIRMED!", `Winner #${st.winnerClaimed.cardId} won ${st.winnerClaimed.payout} ETB!`); }
         } else if (balls.length >= MAX_CALLS && !roundFinishedTriggered) {
           roundFinishedTriggered = true; scheduleAutoReturnToPlay("DRAW FINISHED", `All ${MAX_CALLS} balls called for Round ${currentRound}.`);
+        } else {
+          await tryAutoClaimBingo();
         }
 
         const onLive = document.getElementById("v-live").classList.contains("active");
