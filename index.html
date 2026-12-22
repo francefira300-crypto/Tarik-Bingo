@@ -6,13 +6,27 @@
   <title>Tarik Bingo (1-400)</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    :root { --bg:#070d19; --panel:#0f1a2e; --card:#13223c; --line:#23375c; --accent:#38bdf8; --ok:#22c55e; --gold:#facc15; --muted:#94a3b8; --locked:#7f1d1d; --err:#ef4444; }
+    :root {
+      --bg:#061310;
+      --panel:#0b221c;
+      --card:#103028;
+      --line:#1f5244;
+      --accent:#10b981;
+      --ok:#22c55e;
+      --gold:#fbbf24;
+      --muted:#94a3b8;
+      --locked:#7f1d1d;
+      --err:#ef4444;
+    }
     * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:#e2e8f0; padding-bottom:76px; }
-    .top { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
-    .brand { font-weight:900; letter-spacing:.5px; font-size:15px; }
-    .brand span { color:var(--accent); }
-    .pill { background:#172554; border:1px solid #3b82f6; padding:6px 12px; border-radius:999px; font-weight:800; color:var(--gold); font-size:12px; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:#ecfdf5; padding-bottom:76px; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 14px; background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
+    .brand { font-weight:900; letter-spacing:.5px; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .brand span { color:var(--gold); }
+    .top-right { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+    .lang-sel { background:var(--card); color:#ecfdf5; border:1px solid var(--line); border-radius:999px; padding:5px 8px; font-size:11px; font-weight:800; cursor:pointer; }
+    .pill { display:inline-flex; align-items:center; gap:6px; background:linear-gradient(135deg,#103028,#0b221c); border:1px solid var(--gold); padding:4px 6px 4px 11px; border-radius:999px; font-weight:800; color:var(--gold); font-size:12px; }
+    .pill-plus { width:22px; height:22px; border-radius:999px; border:none; background:var(--gold); color:#061310; font-weight:900; font-size:14px; line-height:1; cursor:pointer; display:grid; place-items:center; }
     .watch-banner { display:none; margin-bottom:10px; padding:12px; border-radius:14px; background:#451a03; border:1px solid #f59e0b; color:#fde68a; font-size:12px; }
     .watch-banner.show { display:block; }
     .watch-top { display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:900; font-size:13px; margin-bottom:4px; }
@@ -22,86 +36,96 @@
     .stat-box .k { font-size:9px; color:var(--muted); font-weight:800; }
     .stat-box .v { font-size:12px; font-weight:900; color:#fff; margin-top:2px; }
     .recent-pills { display:flex; gap:5px; overflow-x:auto; margin-bottom:8px; padding-bottom:2px; }
-    .r-pill { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:4px 8px; font-size:10px; font-weight:800; color:#bae6fd; white-space:nowrap; }
-    .r-pill.latest { background:#0284c7; border-color:#38bdf8; color:#fff; }
+    .r-pill { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:4px 8px; font-size:10px; font-weight:800; color:#a7f3d0; white-space:nowrap; }
+    .r-pill.latest { background:var(--gold); border-color:#fef08a; color:#061310; }
     .view { display:none; padding:12px 14px; }
     .view.active { display:block; }
     .card-box { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px; }
     .section-box { background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:10px; margin-bottom:10px; }
-    .section-title { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:var(--accent); margin-bottom:8px; }
+    .section-title { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:var(--gold); margin-bottom:8px; }
     .section-title span { color:var(--muted); font-weight:600; }
     .meta { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted); margin-bottom:10px; }
     .meta strong { color:#fff; }
     .bar { display:flex; gap:8px; margin-bottom:10px; }
     .input { flex:1; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:#fff; font-size:13px; width:100%; }
     .btn { padding:10px 12px; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-size:12px; }
-    .btn.primary { background:var(--accent); color:#04101d; }
-    .btn.ok { background:var(--ok); color:#052e16; }
+    .btn.primary { background:linear-gradient(135deg,var(--gold),#f59e0b); color:#061310; box-shadow:0 0 14px rgba(251,191,36,.22); }
+    .btn.ok { background:var(--accent); color:#042f24; }
     .btn.err { background:var(--err); color:#fff; }
-    .btn.ghost { background:var(--card); color:#cbd5e1; border:1px solid var(--line); }
-    .btn.light { background:#f8fafc; color:#070d19; }
+    .btn.ghost { background:var(--card); color:#d1fae5; border:1px solid var(--line); }
+    .btn.light { background:var(--gold); color:#061310; }
     .btn:disabled { opacity:.5; cursor:not-allowed; }
     .cartellas { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; max-height:360px; overflow-y:auto; padding-right:2px; }
-    .c-btn { aspect-ratio:1; border-radius:7px; border:1px solid var(--line); background:var(--card); color:#e2e8f0; font-weight:800; font-size:10px; cursor:pointer; display:grid; place-items:center; }
-    .c-btn.sel { background:var(--accent); color:#04101d; border-color:#fff; transform:scale(1.05); }
-    .c-btn.own { background:#14532d; border-color:var(--ok); color:#dcfce7; }
+    .c-btn { aspect-ratio:1; border-radius:7px; border:1px solid var(--line); background:var(--card); color:#ecfdf5; font-weight:800; font-size:10px; cursor:pointer; display:grid; place-items:center; }
+    .c-btn.sel { background:var(--gold); color:#061310; border-color:#fef08a; transform:scale(1.05); box-shadow:0 0 10px rgba(251,191,36,.35); }
+    .c-btn.own { background:#065f46; border-color:var(--ok); color:#d1fae5; }
     .c-btn.taken { background:var(--locked); border-color:#ef4444; color:#fecaca; }
     .actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
-    .msg { margin-top:10px; padding:9px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--line); font-size:12px; color:#bae6fd; }
+    .msg { margin-top:10px; padding:9px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--line); font-size:12px; color:#a7f3d0; }
     .prev-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:13px; font-weight:800; }
     .mini-card { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:8px; margin-bottom:8px; }
     .card5 { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
-    .cell { aspect-ratio:1; border:none; border-radius:7px; background:#1e293b; color:#fff; font-weight:800; font-size:12px; display:grid; place-items:center; }
+    .cell { aspect-ratio:1; border:none; border-radius:7px; background:#103028; color:#fff; font-weight:800; font-size:12px; display:grid; place-items:center; }
     .cell.marked { background:var(--ok); color:#052e16; }
-    .cell.free { background:#6d28d9; color:#fff; }
+    .cell.free { background:var(--gold); color:#061310; }
     .live-grid { display:grid; grid-template-columns:1fr 1.35fr; gap:10px; }
     .bingo-hdr { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; margin-bottom:5px; }
-    .bingo-hdr span { text-align:center; font-weight:900; font-size:12px; color:var(--accent); background:#172554; border:1px solid var(--line); border-radius:5px; padding:4px 0; }
+    .bingo-hdr span { text-align:center; font-weight:900; font-size:12px; color:var(--gold); background:#103028; border:1px solid var(--line); border-radius:5px; padding:4px 0; }
     .master { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; }
     .m-cell { font-size:10px; padding:5px 0; text-align:center; border-radius:4px; background:var(--bg); }
-    .m-cell.hit { background:#0284c7; color:#fff; font-weight:800; }
-    .ball { text-align:center; padding:12px; border-radius:14px; background:#172554; border:1px solid var(--accent); margin-bottom:10px; }
-    .ball .n { font-size:26px; font-weight:900; }
+    .m-cell.hit { background:var(--accent); color:#042f24; font-weight:800; }
+    .ball { text-align:center; padding:12px; border-radius:14px; background:#103028; border:1px solid var(--gold); margin-bottom:10px; }
+    .ball .n { font-size:26px; font-weight:900; color:var(--gold); }
     .dep-item { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; font-size:12px; }
     .dep-actions { display:flex; gap:8px; margin-top:8px; }
     .method-row { width:100%; display:flex; justify-content:space-between; align-items:center; padding:14px; border-radius:14px; border:1px solid var(--line); background:var(--bg); color:#fff; cursor:pointer; margin-bottom:10px; font-size:14px; font-weight:800; }
     .method-left { display:flex; align-items:center; gap:12px; }
     .badge { width:38px; height:38px; border-radius:10px; display:grid; place-items:center; font-weight:900; font-size:12px; }
     .quick-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0 14px; }
-    .q-btn { padding:9px 4px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:#e2e8f0; font-weight:800; font-size:12px; cursor:pointer; }
-    .q-btn.active { background:var(--accent); color:#04101d; border-color:var(--accent); }
+    .q-btn { padding:9px 4px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:#ecfdf5; font-weight:800; font-size:12px; cursor:pointer; }
+    .q-btn.active { background:var(--gold); color:#061310; border-color:var(--gold); }
     .acct-box { background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:14px; margin:10px 0 14px; }
     .ref-stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
     .ref-box { background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:12px; text-align:center; }
-    .ref-box .v { font-size:20px; font-weight:900; color:var(--ok); margin-top:4px; }
+    .ref-box .v { font-size:20px; font-weight:900; color:var(--gold); margin-top:4px; }
     .nav { position:fixed; bottom:0; left:0; right:0; display:grid; grid-template-columns:repeat(4,1fr); background:var(--panel); border-top:1px solid var(--line); }
     .nav button { background:none; border:none; color:var(--muted); padding:11px 4px; font-weight:800; font-size:12px; cursor:pointer; }
-    .nav button.active { color:var(--accent); }
+    .nav button.active { color:var(--gold); }
     .modal { position:fixed; inset:0; background:rgba(2,6,23,.85); display:none; align-items:center; justify-content:center; padding:18px; z-index:30; }
     .modal.show { display:flex; }
-    .modal-box { background:var(--panel); border:1px solid var(--accent); border-radius:16px; padding:20px; width:100%; max-width:360px; text-align:center; }
-    .countdown-bar { height:6px; border-radius:999px; background:#1e293b; overflow:hidden; margin:12px 0 6px; }
-    .countdown-fill { height:100%; width:100%; background:var(--ok); transition:width .9s linear; }
+    .modal-box { background:var(--panel); border:1px solid var(--gold); border-radius:16px; padding:20px; width:100%; max-width:360px; text-align:center; }
+    .countdown-bar { height:6px; border-radius:999px; background:#103028; overflow:hidden; margin:12px 0 6px; }
+    .countdown-fill { height:100%; width:100%; background:var(--gold); transition:width .9s linear; }
   </style>
 </head>
 <body>
   <div class="top">
     <div class="brand">TARIK <span>BINGO</span> <small id="userLbl" style="color:var(--muted);font-weight:600;"></small></div>
-    <div class="pill"><span id="bal">0</span> ETB</div>
+    <div class="top-right">
+      <select class="lang-sel" id="langSelect" aria-label="Language">
+        <option value="om">🌐 OM</option>
+        <option value="en">🌐 EN</option>
+        <option value="am">🌐 AM</option>
+      </select>
+      <div class="pill">
+        <span><span id="bal">0</span> ETB</span>
+        <button class="pill-plus" id="topDepositPlus" type="button" title="Deposit">+</button>
+      </div>
+    </div>
   </div>
 
   <section id="v-play" class="view active">
     <div class="watch-banner" id="playWatchBanner">
-      <div class="watch-top"><span>👁 Watching Only</span><span id="playWatchRound">Round 1</span></div>
-      <div>You missed cartella purchase before timer ended. Wait for Next Round.</div>
+      <div class="watch-top"><span id="lblWatchOnly1">👁 Watching Only</span><span id="playWatchRound">Round 1</span></div>
+      <div id="lblMissedRound">You missed cartella purchase before timer ended. Wait for Next Round.</div>
       <div class="watch-actions">
-        <button class="btn ghost" type="button" onclick="startLive(true)">Watch Live</button>
-        <button class="btn primary" type="button" onclick="refreshSessionState()">Refresh</button>
+        <button class="btn ghost" type="button" onclick="startLive(true)" id="btnWatchLiveBanner">Watch Live</button>
+        <button class="btn primary" type="button" onclick="refreshSessionState()" id="btnRefreshBanner">Refresh</button>
       </div>
     </div>
     <div class="card-box">
       <div class="meta">
-        <span>Cartella Pool: <strong>1–400</strong> • Round <strong id="roundLbl">1</strong></span>
+        <span><span id="lblPool">Pool</span>: <strong>1–400</strong> • <span id="lblRound">Round</span> <strong id="roundLbl">1</strong></span>
         <span>Max <strong>3</strong> • <strong id="timer">45s</strong></span>
       </div>
       <div class="bar">
@@ -119,7 +143,7 @@
 
     <div class="card-box">
       <div class="prev-head">
-        <span>Preview: <span id="prevNum">0 selected</span></span>
+        <span><span id="lblPreview">Preview</span>: <span id="prevNum">0 selected</span></span>
         <span id="prevStatus" style="font-size:11px;color:var(--muted);">Max 3 / round</span>
       </div>
       <div id="previewCards"></div>
@@ -128,11 +152,11 @@
 
   <section id="v-live" class="view">
     <div class="watch-banner" id="liveWatchBanner">
-      <div class="watch-top"><span>👁 Watching Only</span><span id="liveWatchRound">Round 1</span></div>
-      <div>You did not buy a cartella this round. Spectating live draws only.</div>
+      <div class="watch-top"><span id="lblWatchOnly2">👁 Watching Only</span><span id="liveWatchRound">Round 1</span></div>
+      <div id="lblSpectating">You did not buy a cartella this round. Spectating live draws only.</div>
       <div class="watch-actions">
-        <button class="btn ghost" type="button" onclick="leaveToPlay()">Leave</button>
-        <button class="btn primary" type="button" onclick="refreshSessionState()">Refresh</button>
+        <button class="btn ghost" type="button" onclick="leaveToPlay()" id="btnLeave">Leave</button>
+        <button class="btn primary" type="button" onclick="refreshSessionState()" id="btnRefreshLive">Refresh</button>
       </div>
     </div>
 
@@ -154,7 +178,7 @@
       </div>
       <div>
         <div class="ball">
-          <div style="font-size:10px;color:#bae6fd;">CALLED BALL</div>
+          <div style="font-size:10px;color:#a7f3d0;">CALLED BALL</div>
           <div class="n" id="ballText">-</div>
           <div style="font-size:11px;" id="calledCount">0 / 30</div>
         </div>
@@ -176,19 +200,19 @@
     <div class="card-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <div>
-          <div style="font-weight:900;font-size:15px;">Tarik Bingo Wallet</div>
+          <div style="font-weight:900;font-size:15px;" id="lblWalletTitle">Tarik Bingo Wallet</div>
           <div id="channelState" style="font-size:12px;color:var(--muted);">Channel status: Checking...</div>
         </div>
-        <div class="pill"><span id="wBal">0</span> ETB</div>
+        <div class="pill"><span><span id="wBal">0</span> ETB</span></div>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
         <div class="section-box" style="margin:0;">
-          <div style="font-size:10px;color:var(--muted);font-weight:800;">MAIN BALANCE</div>
+          <div style="font-size:10px;color:var(--muted);font-weight:800;" id="lblMainBal">MAIN BALANCE</div>
           <div style="font-size:20px;font-weight:900;margin-top:4px;"><span id="mainBal">0.00</span> <small style="font-size:11px;color:var(--muted);">ETB</small></div>
         </div>
         <div class="section-box" style="margin:0;">
-          <div style="font-size:10px;color:var(--accent);font-weight:800;">BONUS BALANCE</div>
+          <div style="font-size:10px;color:var(--gold);font-weight:800;" id="lblBonusBal">BONUS BALANCE</div>
           <div style="font-size:20px;font-weight:900;margin-top:4px;"><span id="bonusBal">0.00</span> <small style="font-size:11px;color:var(--muted);">ETB</small></div>
         </div>
       </div>
@@ -213,7 +237,7 @@
         </div>
         <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:6px;">ENTER DEPOSIT AMOUNT (ETB)</div>
         <div style="position:relative;">
-          <input class="input" id="depAmount" type="number" min="50" value="100" style="padding-right:54px;font-size:18px;font-weight:900;border-color:var(--accent);" />
+          <input class="input" id="depAmount" type="number" min="50" value="100" style="padding-right:54px;font-size:18px;font-weight:900;border-color:var(--gold);" />
           <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:800;font-size:12px;">ETB</span>
         </div>
         <div class="meta" style="margin-top:6px;"><span>Minimum deposit requirement:</span><strong style="color:#fff;">50 ETB</strong></div>
@@ -224,7 +248,7 @@
           <button class="q-btn" type="button" onclick="setQuickAmount(500)">500 ETB</button>
         </div>
         <button class="btn light" type="button" onclick="goToTransferStep()" style="width:100%;">CONTINUE →</button>
-        <div class="msg" id="depMsgAmt">Minimum deposit is 50 ETB.</div>
+        <div class="msg" id="depMsgAmt">100% of deposit goes to Main Balance (Min 50 ETB).</div>
       </div>
 
       <div id="dep-step-confirm" style="display:none;">
@@ -232,7 +256,7 @@
         <div class="acct-box" style="margin-top:0;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <div><div style="font-size:15px;font-weight:900;" id="cfmProvider">TeleBirr</div><div style="font-size:12px;color:var(--muted);">Account Name: <strong style="color:#fff;" id="cfmOwner">Tarik Bingo</strong></div></div>
-            <div style="text-align:right;"><div style="font-size:10px;color:var(--muted);font-weight:800;">DEPOSIT AMOUNT</div><div style="font-size:16px;font-weight:900;color:var(--accent);" id="cfmAmount">100.00 ETB</div></div>
+            <div style="text-align:right;"><div style="font-size:10px;color:var(--muted);font-weight:800;">DEPOSIT AMOUNT</div><div style="font-size:16px;font-weight:900;color:var(--gold);" id="cfmAmount">100.00 ETB</div></div>
           </div>
           <div class="section-box" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;">
             <div><div style="font-size:10px;color:var(--muted);font-weight:800;">OFFICIAL ACCOUNT NUMBER</div><div style="font-size:17px;font-weight:900;margin-top:2px;" id="cfmAccount">0919030679</div></div>
@@ -272,7 +296,7 @@
     </div>
 
     <div class="card-box" id="adminAccountsBox" style="display:none;">
-      <h3 style="margin:0 0 8px;color:var(--accent);">⚙️ Payment Accounts (Database Sync)</h3>
+      <h3 style="margin:0 0 8px;color:var(--gold);">⚙️ Payment Accounts (Database Sync)</h3>
       <div style="display:grid;gap:8px;">
         <div class="section-box" style="margin:0;"><div class="bar" style="margin-bottom:0;"><input class="input" id="cfgTbOwner" type="text" placeholder="TB Name" /><input class="input" id="cfgTbAcct" type="text" placeholder="TB Phone" /></div></div>
         <div class="section-box" style="margin:0;"><div class="bar" style="margin-bottom:0;"><input class="input" id="cfgCbeOwner" type="text" placeholder="CBE Name" /><input class="input" id="cfgCbeAcct" type="text" placeholder="CBE Acct" /></div></div>
@@ -285,13 +309,13 @@
 
   <section id="v-invite" class="view">
     <div class="card-box">
-      <h3 style="margin-top:0;color:var(--accent);">INVITE & EARN</h3>
-      <p style="font-size:13px;color:var(--muted);margin-top:0;">Earn <strong>10 ETB</strong> bonus for every friend who joins Tarik Bingo.</p>
+      <h3 style="margin-top:0;color:var(--gold);" id="lblInviteTitle">INVITE & EARN</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:0;" id="lblInviteDesc">Earn <strong>10 ETB</strong> bonus for every friend who joins Tarik Bingo.</p>
       <div class="ref-stats">
-        <div class="ref-box"><div style="font-size:10px;color:var(--muted);font-weight:800;">TOTAL INVITED</div><div class="v" id="refCount">0</div></div>
-        <div class="ref-box"><div style="font-size:10px;color:var(--muted);font-weight:800;">TOTAL EARNED</div><div class="v"><span id="refEarned">0.00</span> <small style="font-size:11px;">ETB</small></div></div>
+        <div class="ref-box"><div style="font-size:10px;color:var(--muted);font-weight:800;" id="lblTotalInvited">TOTAL INVITED</div><div class="v" id="refCount">0</div></div>
+        <div class="ref-box"><div style="font-size:10px;color:var(--muted);font-weight:800;" id="lblTotalEarned">TOTAL EARNED</div><div class="v"><span id="refEarned">0.00</span> <small style="font-size:11px;">ETB</small></div></div>
       </div>
-      <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:6px;">YOUR PERSONAL REFERRAL LINK</div>
+      <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:6px;" id="lblRefLink">YOUR PERSONAL REFERRAL LINK</div>
       <div class="bar" style="margin-bottom:0;">
         <input class="input" id="refLinkInput" type="text" readonly value="https://t.me/TarikBingo_bot" />
         <button class="btn ghost" id="copyRefBtn" type="button">Copy</button>
@@ -303,8 +327,8 @@
 
   <section id="v-promo" class="view">
     <div class="card-box">
-      <h3 style="margin-top:0;color:var(--gold);">PROMO CODE</h3>
-      <p style="font-size:13px;color:var(--muted);margin-top:0;">Enter a valid promo code to claim bonus ETB into your balance.</p>
+      <h3 style="margin-top:0;color:var(--gold);" id="lblPromoTitle">PROMO CODE</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:0;" id="lblPromoDesc">Enter a valid promo code to claim bonus ETB into your balance.</p>
       <div class="bar" style="margin-bottom:0;">
         <input class="input" id="promoInput" type="text" placeholder="Enter promo code (e.g. TARIK20)" style="text-transform:uppercase;" />
         <button class="btn ok" id="redeemPromoBtn" type="button">Redeem</button>
@@ -324,10 +348,10 @@
   </div>
 
   <nav class="nav">
-    <button class="active" data-v="v-play" type="button">Play</button>
-    <button data-v="v-wallet" type="button">Wallet</button>
-    <button data-v="v-invite" type="button">Invite</button>
-    <button data-v="v-promo" type="button">Promo</button>
+    <button class="active" data-v="v-play" data-i18n="navPlay" type="button">Play</button>
+    <button data-v="v-wallet" data-i18n="navWallet" type="button">Wallet</button>
+    <button data-v="v-invite" data-i18n="navInvite" type="button">Invite</button>
+    <button data-v="v-promo" data-i18n="navPromo" type="button">Promo</button>
   </nav>
 
   <script>
@@ -337,12 +361,94 @@
     const STAKE_PER_CARTELLA = 10;
     const MIN_DEPOSIT_ETB = 50;
     const MAX_CALLS = 30;
+    const LANG_KEY = "tarik_bingo_lang_v1";
+    const ACCT_STORAGE_KEY = "tarik_bingo_payment_accounts_v2";
+
+    const I18N = {
+      om: {
+        navPlay: "Taphadhu", navWallet: "Kaasaa", navInvite: "Afeeri", navPromo: "Piroomoo",
+        pool: "Kuusa", round: "Marsaa", random: "Tasaa", clear: "Haqi",
+        watchLive: "Live Ilaali", enterLive: "Gara Live", preview: "Ilaalcha",
+        walletTitle: "Kaasaa Tarik Bingo", mainBal: "MAIN BALANCE", bonusBal: "BONUS BALANCE",
+        tabDep: "Galchi", tabWd: "Baasi", tabLed: "Seenaa",
+        inviteTitle: "AFEERI & ARGADHU", inviteDesc: "Hiriyyaa kee afeeruun <strong>10 ETB</strong> bonus argadhu.",
+        totalInvited: "KAN AFEERAMNE", totalEarned: "KAN ARGATAME", refLink: "LINKII AFEERRAA KEE",
+        copy: "Garagalchi", share: "Qoodi", promoTitle: "KOODII PIROOMOO",
+        promoDesc: "Koodii piroomoo galchuun bonus ETB argadhu.", redeem: "Fudhadhu",
+        searchPh: "Lakkoofsa kaarteellaa (1–400)", promoPh: "Koodii piroomoo galchi"
+      },
+      en: {
+        navPlay: "Play", navWallet: "Wallet", navInvite: "Invite", navPromo: "Promo",
+        pool: "Pool", round: "Round", random: "Random", clear: "Clear",
+        watchLive: "Watch Live", enterLive: "Enter Live", preview: "Preview",
+        walletTitle: "Tarik Bingo Wallet", mainBal: "MAIN BALANCE", bonusBal: "BONUS BALANCE",
+        tabDep: "Deposit", tabWd: "Withdraw", tabLed: "Ledger",
+        inviteTitle: "INVITE & EARN", inviteDesc: "Earn <strong>10 ETB</strong> bonus for every friend who joins Tarik Bingo.",
+        totalInvited: "TOTAL INVITED", totalEarned: "TOTAL EARNED", refLink: "YOUR PERSONAL REFERRAL LINK",
+        copy: "Copy", share: "Share", promoTitle: "PROMO CODE",
+        promoDesc: "Enter a valid promo code to claim bonus ETB into your balance.", redeem: "Redeem",
+        searchPh: "Jump to cartella (1–400)", promoPh: "Enter promo code (e.g. TARIK20)"
+      },
+      am: {
+        navPlay: "ይጫወቱ", navWallet: "ቦርሳ", navInvite: "ይጋብዙ", navPromo: "ፕሮሞ",
+        pool: "ክምችት", round: "ዙር", random: "በዘፈቀደ", clear: "አጽዳ",
+        watchLive: "ቀጥታ ይመልከቱ", enterLive: "ወደ ቀጥታ", preview: "ቅድመ እይታ",
+        walletTitle: "ታሪክ ቢንጎ ቦርሳ", mainBal: "MAIN BALANCE", bonusBal: "BONUS BALANCE",
+        tabDep: "ማስገባት", tabWd: "ማውጣት", tabLed: "ታሪክ",
+        inviteTitle: "ይጋብዙ እና ያግኙ", inviteDesc: "ጓደኛዎ ሲቀላቀል <strong>10 ETB</strong> ቦነስ ያግኙ።",
+        totalInvited: "የተጋበዙ", totalEarned: "የተገኘ", refLink: "የግል መጋበዣ ሊንክ",
+        copy: "ቅዳ", share: "አጋራ", promoTitle: "የፕሮሞ ኮድ",
+        promoDesc: "የፕሮሞ ኮድ ያስገቡ እና ቦነስ ያግኙ።", redeem: "ተቀበል",
+        searchPh: "ካርቴላ ይፈልጉ (1–400)", promoPh: "የፕሮሞ ኮድ ያስገቡ"
+      }
+    };
+
+    let currentLang = localStorage.getItem(LANG_KEY) || "en";
+    if (!I18N[currentLang]) currentLang = "en";
+
+    function applyLanguage(lang) {
+      currentLang = I18N[lang] ? lang : "en";
+      try { localStorage.setItem(LANG_KEY, currentLang); } catch {}
+      document.getElementById("langSelect").value = currentLang;
+      const t = I18N[currentLang];
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (t[k]) el.textContent = t[k];
+      });
+      document.getElementById("lblPool").textContent = t.pool;
+      document.getElementById("lblRound").textContent = t.round;
+      document.getElementById("randomCartella").textContent = t.random;
+      document.getElementById("clearSelBtn").textContent = t.clear;
+      document.getElementById("lblPreview").textContent = t.preview;
+      document.getElementById("searchCartella").placeholder = t.searchPh;
+      document.getElementById("lblWalletTitle").textContent = t.walletTitle;
+      document.getElementById("lblMainBal").textContent = t.mainBal;
+      document.getElementById("lblBonusBal").textContent = t.bonusBal;
+      document.getElementById("tabBtnDep").textContent = t.tabDep;
+      document.getElementById("tabBtnWd").textContent = t.tabWd;
+      document.getElementById("tabBtnLed").textContent = t.tabLed;
+      document.getElementById("lblInviteTitle").textContent = t.inviteTitle;
+      document.getElementById("lblInviteDesc").innerHTML = t.inviteDesc;
+      document.getElementById("lblTotalInvited").textContent = t.totalInvited;
+      document.getElementById("lblTotalEarned").textContent = t.totalEarned;
+      document.getElementById("lblRefLink").textContent = t.refLink;
+      document.getElementById("copyRefBtn").textContent = t.copy;
+      document.getElementById("shareRefBtn").textContent = t.share;
+      document.getElementById("lblPromoTitle").textContent = t.promoTitle;
+      document.getElementById("lblPromoDesc").textContent = t.promoDesc;
+      document.getElementById("redeemPromoBtn").textContent = t.redeem;
+      document.getElementById("promoInput").placeholder = t.promoPh;
+      updateBuyBtnLabel();
+      updateWatchUI();
+    }
+
+    document.getElementById("langSelect").onchange = (e) => applyLanguage(e.target.value);
+
     const DEFAULT_PAYMENT_ACCOUNTS = {
       "TeleBirr": { badge: "TB", color: "#0ea5e9", owner: "Tarik Bingo", account: "0919030679" },
       "CBE Birr": { badge: "CBE", color: "#7e22ce", owner: "Tarik Bingo", account: "1000000000000" },
       "M-PESA":   { badge: "MP", color: "#16a34a", owner: "Tarik Bingo", account: "0700000000" },
     };
-    const ACCT_STORAGE_KEY = "tarik_bingo_payment_accounts_v2";
 
     function cloneAccounts(obj) { return { "TeleBirr": { ...obj["TeleBirr"] }, "CBE Birr": { ...obj["CBE Birr"] }, "M-PESA": { ...obj["M-PESA"] } }; }
     function loadPaymentAccounts() {
@@ -378,7 +484,7 @@
       }
     } catch {}
 
-    let balanceEtb = 0, selectedIds = new Set(), timer = 45, called = new Set(), recentCalls = [], marks = new Set(), roundEnded = false, onlyWatching = false;
+    let balanceEtb = 0, bonusEtb = 0, selectedIds = new Set(), timer = 45, called = new Set(), recentCalls = [], marks = new Set(), roundEnded = false, onlyWatching = false;
     let owned = new Set(), takenByOthers = new Set(), ledger = [];
     const cols = [[1,15],[16,30],[31,45],[46,60],[61,75]];
 
@@ -392,7 +498,7 @@
 
     document.getElementById("copyRefBtn").onclick = () => {
       navigator.clipboard?.writeText(referralLink).catch(() => {});
-      setMsg("refMsg", "Referral link copied!");
+      setMsg("refMsg", I18N[currentLang].copy + "!");
     };
     document.getElementById("shareRefBtn").onclick = () => {
       const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent("Join Tarik Bingo and earn bonus ETB!")}`;
@@ -413,10 +519,11 @@
         const data = await res.json();
         if (!res.ok) return setMsg("promoMsg", data.error || "Invalid promo code.");
         balanceEtb = Number(data.balanceEtb ?? balanceEtb);
+        bonusEtb += Number(data.rewardEtb || 0);
         document.getElementById("promoInput").value = "";
         syncBal();
         addLedger(`Promo ${code}`, Number(data.rewardEtb || 0), "Redeemed");
-        setMsg("promoMsg", `Success! +${data.rewardEtb} ETB credited to your balance.`);
+        setMsg("promoMsg", `Success! +${data.rewardEtb} ETB credited.`);
       } catch {
         setMsg("promoMsg", "Network error.");
       }
@@ -437,10 +544,11 @@
 
     function updateWatchUI() {
       const watchOnly = onlyWatching && owned.size === 0;
+      const t = I18N[currentLang];
       document.getElementById("playWatchBanner").classList.toggle("show", watchOnly);
       document.getElementById("liveWatchBanner").classList.toggle("show", watchOnly);
       document.getElementById("buyBtn").disabled = !joinedChannel || watchOnly || owned.size >= MAX_CARTELLAS_PER_ROUND;
-      document.getElementById("enterBtn").textContent = owned.size ? "Enter Live" : "Watch Live";
+      document.getElementById("enterBtn").textContent = owned.size ? t.enterLive : t.watchLive;
       document.getElementById("claimBtn").disabled = roundEnded || owned.size === 0;
       updateStatsStrip();
     }
@@ -534,14 +642,25 @@
       g[12]="FREE"; return g;
     }
 
+    // 100% of deposits stay in Main Balance; Bonus Balance only reflects claimed bonuses (never shaving deposits)
     function syncBal(){
-      const bonusDisplay = bonusClaimed ? Math.min(balanceEtb, 30) : 0; const mainDisplay = Math.max(balanceEtb - bonusDisplay, 0);
-      document.getElementById("bal").textContent = balanceEtb; document.getElementById("wBal").textContent = balanceEtb; document.getElementById("mainBal").textContent = mainDisplay.toFixed(2); document.getElementById("bonusBal").textContent = bonusDisplay.toFixed(2);
+      const bonusDisplay = Math.max(0, Math.min(Number(bonusEtb || 0), Number(balanceEtb || 0)));
+      const mainDisplay = Math.max(0, Number(balanceEtb || 0) - bonusDisplay);
+      document.getElementById("bal").textContent = balanceEtb;
+      document.getElementById("wBal").textContent = balanceEtb;
+      document.getElementById("mainBal").textContent = mainDisplay.toFixed(2);
+      document.getElementById("bonusBal").textContent = bonusDisplay.toFixed(2);
       document.getElementById("channelState").textContent = joinedChannel ? "Channel status: Verified (@tarikbingo)" : "Channel status: Not joined (@tarikbingo)";
-      document.getElementById("adminBox").style.display = isAdmin ? "block" : "none"; document.getElementById("adminAccountsBox").style.display = isAdmin ? "block" : "none";
+      document.getElementById("adminBox").style.display = isAdmin ? "block" : "none";
+      document.getElementById("adminAccountsBox").style.display = isAdmin ? "block" : "none";
       if (isAdmin) populateAccountInputs();
       updateWatchUI();
     }
+
+    document.getElementById("topDepositPlus").onclick = () => {
+      switchView("v-wallet");
+      switchWalletTab("dep");
+    };
 
     function updateBuyBtnLabel() {
       const count = selectedIds.size;
@@ -595,11 +714,11 @@
       document.getElementById("prevNum").textContent = `${list.length} / ${MAX_CARTELLAS_PER_ROUND} cartellas`;
       document.getElementById("prevStatus").textContent = owned.size ? `Owned: ${owned.size}` : (onlyWatching ? "Watching Only" : "1–3 allowed");
       const el = document.getElementById("previewCards");
-      el.innerHTML = list.length ? list.map(id => owned.has(id) ? buildCardHtml(id, `CARTELA #${id}`, "OWNED ✓", "#4ade80") : buildCardHtml(id, `CARTELA #${id}`, "SELECTED", "#38bdf8")).join("") : `<div class="mini-card" style="text-align:center;color:var(--muted);font-size:12px;">${onlyWatching ? "Watching Only this round." : "Pick 1 to 3 cartellas (1 is enough)."}</div>`;
+      el.innerHTML = list.length ? list.map(id => owned.has(id) ? buildCardHtml(id, `CARTELA #${id}`, "OWNED ✓", "#4ade80") : buildCardHtml(id, `CARTELA #${id}`, "SELECTED", "#fbbf24")).join("") : `<div class="mini-card" style="text-align:center;color:var(--muted);font-size:12px;">${onlyWatching ? "Watching Only this round." : "Pick 1 to 3 cartellas (1 is enough)."}</div>`;
     }
 
     function renderMaster(){ const el = document.getElementById("masterGrid"); el.innerHTML = ""; for (let r = 0; r < 15; r++) for (let c = 0; c < 5; c++) { const n = c * 15 + r + 1, d = document.createElement("div"); d.className = "m-cell" + (called.has(n) ? " hit" : ""); d.textContent = n; el.appendChild(d); } }
-    function renderLiveCards(){ const ids = [...owned]; const el = document.getElementById("liveCards"); el.innerHTML = ids.length ? ids.map(id => buildCardHtml(id, `CARTELA #${id}`, "ACTIVE", "#38bdf8")).join("") : `<div class="mini-card" style="text-align:center;color:#fde68a;font-size:12px;">👁 Watching Only — Round ${currentRound}.</div>`; }
+    function renderLiveCards(){ const ids = [...owned]; const el = document.getElementById("liveCards"); el.innerHTML = ids.length ? ids.map(id => buildCardHtml(id, `CARTELA #${id}`, "ACTIVE", "#fbbf24")).join("") : `<div class="mini-card" style="text-align:center;color:#fde68a;font-size:12px;">👁 Watching Only — Round ${currentRound}.</div>`; }
 
     async function loadAdminDeposits(){
       if (!isAdmin || !initData) return;
@@ -628,9 +747,13 @@
         if (serverRound !== currentRound || forceResetLocked) selectedIds.clear();
         currentRound = serverRound;
         document.getElementById("roundLbl").textContent = currentRound;
-        balanceEtb = Number(data.user?.balanceEtb || 0); joinedChannel = Boolean(data.user?.joinedChannel); bonusClaimed = Boolean(data.user?.bonusClaimed); isAdmin = Boolean(data.isAdmin);
+        balanceEtb = Number(data.user?.balanceEtb || 0);
+        joinedChannel = Boolean(data.user?.joinedChannel);
+        bonusClaimed = Boolean(data.user?.bonusClaimed);
         referralCount = Number(data.user?.referralCount || 0);
         referralEarnedEtb = Number(data.user?.referralEarnedEtb || 0);
+        bonusEtb = (bonusClaimed ? 30 : 0) + referralEarnedEtb;
+        isAdmin = Boolean(data.isAdmin);
         if (data.user?.referralLink) referralLink = data.user.referralLink;
         syncReferralUI();
         owned = new Set((data.user?.owned || []).map(Number));
@@ -648,7 +771,7 @@
     document.getElementById("depSubmit").onclick = async () => {
       const amountEtb = Number(document.getElementById("depAmount").value); const ref = `[${selectedMethod}] ${document.getElementById("depSms").value.trim()}`.slice(0, 80);
       if (!initData) return setMsg("depMsg", "Open inside Telegram."); if (!amountEtb || amountEtb < MIN_DEPOSIT_ETB) return setMsg("depMsg", `Minimum deposit is ${MIN_DEPOSIT_ETB} ETB.`);
-      try { const res = await fetch(`${API_BASE}/api/deposit-request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, amountEtb, ref }) }); const data = await res.json(); if (!res.ok) return setMsg("depMsg", data.error || "Failed."); document.getElementById("depSms").value = ""; addLedger(`Deposit #${data.deposit.id} (${selectedMethod})`, amountEtb, "Pending"); setMsg("depMsg", `Deposit #${data.deposit.id} sent.`); if (isAdmin) loadAdminDeposits(); } catch { setMsg("depMsg", "Network error."); }
+      try { const res = await fetch(`${API_BASE}/api/deposit-request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, amountEtb, ref }) }); const data = await res.json(); if (!res.ok) return setMsg("depMsg", data.error || "Failed."); document.getElementById("depSms").value = ""; addLedger(`Deposit #${data.deposit.id} (${selectedMethod})`, amountEtb, "Pending"); setMsg("depMsg", `Deposit #${data.deposit.id} sent. 100% credits Main Balance on approval.`); if (isAdmin) loadAdminDeposits(); } catch { setMsg("depMsg", "Network error."); }
     };
 
     document.getElementById("wdSubmit").onclick = async () => {
@@ -787,6 +910,7 @@
       else { const onPlay = document.getElementById("v-play").classList.contains("active"); if (onPlay && !autoReturnTimer) { onlyWatching = owned.size === 0; startLive(onlyWatching); } }
     }, 1000);
 
+    applyLanguage(currentLang);
     syncReferralUI(); syncBal(); updateBuyBtnLabel(); updateWatchUI(); renderSections(); renderPreview(); renderMaster(); renderLiveCards(); renderLedger(); loadPaymentAccountsFromServer(); loadSession(true); pollRoundState();
   </script>
 </body>
