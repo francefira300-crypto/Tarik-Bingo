@@ -77,6 +77,8 @@
     .modal { position:fixed; inset:0; background:rgba(2,6,23,.85); display:none; align-items:center; justify-content:center; padding:18px; z-index:30; }
     .modal.show { display:flex; }
     .modal-box { background:var(--panel); border:1px solid var(--accent); border-radius:16px; padding:20px; width:100%; max-width:360px; text-align:center; }
+    .countdown-bar { height:6px; border-radius:999px; background:#1e293b; overflow:hidden; margin:12px 0 6px; }
+    .countdown-fill { height:100%; width:100%; background:var(--ok); transition:width .9s linear; }
   </style>
 </head>
 <body>
@@ -195,28 +197,16 @@
       </div>
 
       <div id="dep-step-method">
-        <button class="method-row" type="button" onclick="selectDepMethod('TeleBirr')">
-          <span class="method-left"><span class="badge" style="background:#0ea5e9;color:#04101d;">TB</span>TeleBirr</span>
-          <span style="color:var(--muted);">›</span>
-        </button>
-        <button class="method-row" type="button" onclick="selectDepMethod('CBE Birr')">
-          <span class="method-left"><span class="badge" style="background:#7e22ce;color:#fff;">CBE</span>CBE Birr</span>
-          <span style="color:var(--muted);">›</span>
-        </button>
-        <button class="method-row" type="button" onclick="selectDepMethod('M-PESA')">
-          <span class="method-left"><span class="badge" style="background:#16a34a;color:#fff;">MP</span>M-PESA</span>
-          <span style="color:var(--muted);">›</span>
-        </button>
+        <button class="method-row" type="button" onclick="selectDepMethod('TeleBirr')"><span class="method-left"><span class="badge" style="background:#0ea5e9;color:#04101d;">TB</span>TeleBirr</span><span style="color:var(--muted);">›</span></button>
+        <button class="method-row" type="button" onclick="selectDepMethod('CBE Birr')"><span class="method-left"><span class="badge" style="background:#7e22ce;color:#fff;">CBE</span>CBE Birr</span><span style="color:var(--muted);">›</span></button>
+        <button class="method-row" type="button" onclick="selectDepMethod('M-PESA')"><span class="method-left"><span class="badge" style="background:#16a34a;color:#fff;">MP</span>M-PESA</span><span style="color:var(--muted);">›</span></button>
       </div>
 
       <div id="dep-step-amount" style="display:none;">
         <button class="btn ghost" type="button" onclick="backToMethods()" style="margin-bottom:12px;">← Change Method</button>
         <div class="acct-box" style="display:flex;align-items:center;gap:12px;margin-top:0;">
           <div class="badge" id="depMethodBadge" style="background:#0ea5e9;color:#04101d;">TB</div>
-          <div>
-            <div style="font-size:10px;color:var(--muted);font-weight:800;">SELECTED PAYMENT PROVIDER</div>
-            <div style="font-size:15px;font-weight:900;" id="depMethodName">TeleBirr</div>
-          </div>
+          <div><div style="font-size:10px;color:var(--muted);font-weight:800;">SELECTED PAYMENT PROVIDER</div><div style="font-size:15px;font-weight:900;" id="depMethodName">TeleBirr</div></div>
         </div>
         <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:6px;">ENTER DEPOSIT AMOUNT (ETB)</div>
         <div style="position:relative;">
@@ -238,20 +228,11 @@
         <button class="btn ghost" type="button" onclick="backToAmount()" style="margin-bottom:12px;">← Change Amount</button>
         <div class="acct-box" style="margin-top:0;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <div style="font-size:15px;font-weight:900;" id="cfmProvider">TeleBirr</div>
-              <div style="font-size:12px;color:var(--muted);">Account Name: <strong style="color:#fff;" id="cfmOwner">Tarik Bingo</strong></div>
-            </div>
-            <div style="text-align:right;">
-              <div style="font-size:10px;color:var(--muted);font-weight:800;">DEPOSIT AMOUNT</div>
-              <div style="font-size:16px;font-weight:900;color:var(--accent);" id="cfmAmount">100.00 ETB</div>
-            </div>
+            <div><div style="font-size:15px;font-weight:900;" id="cfmProvider">TeleBirr</div><div style="font-size:12px;color:var(--muted);">Account Name: <strong style="color:#fff;" id="cfmOwner">Tarik Bingo</strong></div></div>
+            <div style="text-align:right;"><div style="font-size:10px;color:var(--muted);font-weight:800;">DEPOSIT AMOUNT</div><div style="font-size:16px;font-weight:900;color:var(--accent);" id="cfmAmount">100.00 ETB</div></div>
           </div>
           <div class="section-box" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <div style="font-size:10px;color:var(--muted);font-weight:800;">OFFICIAL ACCOUNT NUMBER</div>
-              <div style="font-size:17px;font-weight:900;margin-top:2px;" id="cfmAccount">0919030679</div>
-            </div>
+            <div><div style="font-size:10px;color:var(--muted);font-weight:800;">OFFICIAL ACCOUNT NUMBER</div><div style="font-size:17px;font-weight:900;margin-top:2px;" id="cfmAccount">0919030679</div></div>
             <button class="btn ghost" type="button" onclick="copyAccount()">Copy</button>
           </div>
           <div style="font-size:12px;color:var(--muted);line-height:1.45;" id="cfmGuide">Transfer exact amount, then paste SMS below.</div>
@@ -265,12 +246,7 @@
         <h4 style="margin:0 0 8px;">Withdraw ETB (Min 50 ETB)</h4>
         <div style="display:grid;gap:8px;">
           <input class="input" id="wdAmount" type="number" min="50" placeholder="Amount (min 50 ETB)" />
-          <select class="input" id="wdProvider">
-            <option value="CBE">Commercial Bank of Ethiopia (CBE)</option>
-            <option value="Telebirr">Telebirr</option>
-            <option value="M-Pesa">M-Pesa</option>
-            <option value="Abyssinia">Bank of Abyssinia</option>
-          </select>
+          <select class="input" id="wdProvider"><option value="CBE">CBE</option><option value="Telebirr">Telebirr</option><option value="M-Pesa">M-Pesa</option><option value="Abyssinia">Abyssinia</option></select>
           <input class="input" id="wdName" type="text" placeholder="Account holder full name" />
           <input class="input" id="wdAccount" type="text" placeholder="Account number or phone" />
           <button class="btn ok" id="wdSubmit" type="button" style="width:100%;">Submit Withdrawal Request</button>
@@ -312,7 +288,9 @@
     <div class="modal-box">
       <h2 style="margin-top:0;color:#4ade80;">BINGO CONFIRMED!</h2>
       <p id="winText">You won!</p>
-      <button class="btn ok" type="button" onclick="nextRound()" style="width:100%;">Next Round (Unlock Cartellas)</button>
+      <div style="font-size:12px;color:var(--muted);">Next Round Starting <strong id="nextRoundSec">3s</strong></div>
+      <div class="countdown-bar"><div class="countdown-fill" id="nextRoundBar"></div></div>
+      <div style="font-size:11px;color:var(--muted);">Automatically moving to Cartella Selection Room...</div>
     </div>
   </div>
 
@@ -337,9 +315,7 @@
     };
     const ACCT_STORAGE_KEY = "tarik_bingo_payment_accounts_v1";
 
-    function cloneAccounts(obj) {
-      return { "TeleBirr": { ...obj["TeleBirr"] }, "CBE Birr": { ...obj["CBE Birr"] }, "M-PESA": { ...obj["M-PESA"] } };
-    }
+    function cloneAccounts(obj) { return { "TeleBirr": { ...obj["TeleBirr"] }, "CBE Birr": { ...obj["CBE Birr"] }, "M-PESA": { ...obj["M-PESA"] } }; }
     function loadPaymentAccounts() {
       try {
         const raw = localStorage.getItem(ACCT_STORAGE_KEY);
@@ -357,18 +333,12 @@
 
     const tg = window.Telegram?.WebApp;
     let initData = "", currentUserId = "", joinedChannel = false, bonusClaimed = false, isAdmin = false;
-    let selectedMethod = "TeleBirr", currentRound = 1, nextRoundBusy = false, lastWinnerKey = "";
+    let selectedMethod = "TeleBirr", currentRound = 1, nextRoundBusy = false, lastWinnerKey = "", autoReturnTimer = null, roundFinishedTriggered = false;
     try {
-      if (tg) {
-        tg.ready(); tg.expand();
-        initData = tg.initData || "";
-        const u = tg.initDataUnsafe?.user;
-        if (u?.id) currentUserId = String(u.id);
-        if (u?.username) document.getElementById("userLbl").textContent = "@" + u.username;
-      }
+      if (tg) { tg.ready(); tg.expand(); initData = tg.initData || ""; const u = tg.initDataUnsafe?.user; if (u?.id) currentUserId = String(u.id); if (u?.username) document.getElementById("userLbl").textContent = "@" + u.username; }
     } catch {}
 
-    let balanceEtb = 0, selectedIds = new Set(), timer = 45, pool = [], called = new Set(), recentCalls = [], marks = new Set(), drawTimer = null, roundEnded = false, onlyWatching = false;
+    let balanceEtb = 0, selectedIds = new Set(), timer = 45, called = new Set(), recentCalls = [], marks = new Set(), roundEnded = false, onlyWatching = false;
     let owned = new Set(), takenByOthers = new Set(), ledger = [];
     const cols = [[1,15],[16,30],[31,45],[46,60],[61,75]];
 
@@ -384,9 +354,7 @@
       document.getElementById("playWatchRound").textContent = `Round ${currentRound}`;
       document.getElementById("liveWatchRound").textContent = `Round ${currentRound}`;
       const pillsEl = document.getElementById("recentPills");
-      pillsEl.innerHTML = recentCalls.length
-        ? recentCalls.map((label, idx) => `<span class="r-pill${idx === 0 ? " latest" : ""}">${label}</span>`).join("")
-        : `<span class="r-pill">No calls yet</span>`;
+      pillsEl.innerHTML = recentCalls.length ? recentCalls.map((label, idx) => `<span class="r-pill${idx === 0 ? " latest" : ""}">${label}</span>`).join("") : `<span class="r-pill">No calls yet</span>`;
     }
 
     function updateWatchUI() {
@@ -403,97 +371,64 @@
     window.refreshSessionState = () => loadSession(true);
 
     function populateAccountInputs() {
-      document.getElementById("cfgTbOwner").value = PAYMENT_ACCOUNTS["TeleBirr"].owner;
-      document.getElementById("cfgTbAcct").value  = PAYMENT_ACCOUNTS["TeleBirr"].account;
-      document.getElementById("cfgCbeOwner").value = PAYMENT_ACCOUNTS["CBE Birr"].owner;
-      document.getElementById("cfgCbeAcct").value  = PAYMENT_ACCOUNTS["CBE Birr"].account;
-      document.getElementById("cfgMpOwner").value  = PAYMENT_ACCOUNTS["M-PESA"].owner;
-      document.getElementById("cfgMpAcct").value   = PAYMENT_ACCOUNTS["M-PESA"].account;
+      document.getElementById("cfgTbOwner").value = PAYMENT_ACCOUNTS["TeleBirr"].owner; document.getElementById("cfgTbAcct").value = PAYMENT_ACCOUNTS["TeleBirr"].account;
+      document.getElementById("cfgCbeOwner").value = PAYMENT_ACCOUNTS["CBE Birr"].owner; document.getElementById("cfgCbeAcct").value = PAYMENT_ACCOUNTS["CBE Birr"].account;
+      document.getElementById("cfgMpOwner").value = PAYMENT_ACCOUNTS["M-PESA"].owner; document.getElementById("cfgMpAcct").value = PAYMENT_ACCOUNTS["M-PESA"].account;
     }
 
     document.getElementById("saveAccountsBtn").onclick = () => {
-      PAYMENT_ACCOUNTS["TeleBirr"].owner   = document.getElementById("cfgTbOwner").value.trim()  || "Tarik Bingo";
-      PAYMENT_ACCOUNTS["TeleBirr"].account = document.getElementById("cfgTbAcct").value.trim()   || PAYMENT_ACCOUNTS["TeleBirr"].account;
-      PAYMENT_ACCOUNTS["CBE Birr"].owner   = document.getElementById("cfgCbeOwner").value.trim() || "Tarik Bingo";
-      PAYMENT_ACCOUNTS["CBE Birr"].account = document.getElementById("cfgCbeAcct").value.trim()  || PAYMENT_ACCOUNTS["CBE Birr"].account;
-      PAYMENT_ACCOUNTS["M-PESA"].owner     = document.getElementById("cfgMpOwner").value.trim()  || "Tarik Bingo";
-      PAYMENT_ACCOUNTS["M-PESA"].account   = document.getElementById("cfgMpAcct").value.trim()   || PAYMENT_ACCOUNTS["M-PESA"].account;
+      PAYMENT_ACCOUNTS["TeleBirr"].owner = document.getElementById("cfgTbOwner").value.trim() || "Tarik Bingo"; PAYMENT_ACCOUNTS["TeleBirr"].account = document.getElementById("cfgTbAcct").value.trim() || PAYMENT_ACCOUNTS["TeleBirr"].account;
+      PAYMENT_ACCOUNTS["CBE Birr"].owner = document.getElementById("cfgCbeOwner").value.trim() || "Tarik Bingo"; PAYMENT_ACCOUNTS["CBE Birr"].account = document.getElementById("cfgCbeAcct").value.trim() || PAYMENT_ACCOUNTS["CBE Birr"].account;
+      PAYMENT_ACCOUNTS["M-PESA"].owner = document.getElementById("cfgMpOwner").value.trim() || "Tarik Bingo"; PAYMENT_ACCOUNTS["M-PESA"].account = document.getElementById("cfgMpAcct").value.trim() || PAYMENT_ACCOUNTS["M-PESA"].account;
       try { localStorage.setItem(ACCT_STORAGE_KEY, JSON.stringify(PAYMENT_ACCOUNTS)); } catch {}
       setMsg("acctCfgMsg", "Saved!");
       if (document.getElementById("dep-step-confirm").style.display !== "none") goToTransferStep();
     };
 
-    function addLedger(label, amountEtb, status = "Recorded") {
-      ledger.unshift({ label, amountEtb, status, time: new Date().toLocaleTimeString() });
-      ledger = ledger.slice(0, 20);
-      renderLedger();
-    }
-    function renderLedger() {
-      const el = document.getElementById("ledgerList");
-      el.innerHTML = ledger.length ? ledger.map(i => `<div class="dep-item"><div><strong>${i.label}</strong> • <strong>${i.amountEtb} ETB</strong></div><div style="color:var(--muted);margin-top:2px;">${i.status} • ${i.time}</div></div>`).join("") : "No transactions yet.";
-    }
+    function addLedger(label, amountEtb, status = "Recorded") { ledger.unshift({ label, amountEtb, status, time: new Date().toLocaleTimeString() }); ledger = ledger.slice(0, 20); renderLedger(); }
+    function renderLedger() { const el = document.getElementById("ledgerList"); el.innerHTML = ledger.length ? ledger.map(i => `<div class="dep-item"><div><strong>${i.label}</strong> • <strong>${i.amountEtb} ETB</strong></div><div style="color:var(--muted);margin-top:2px;">${i.status} • ${i.time}</div></div>`).join("") : "No transactions yet."; }
 
-    function showDepStep(step) {
-      document.getElementById("dep-step-method").style.display  = step === "method"  ? "block" : "none";
-      document.getElementById("dep-step-amount").style.display  = step === "amount"  ? "block" : "none";
-      document.getElementById("dep-step-confirm").style.display = step === "confirm" ? "block" : "none";
-    }
+    function showDepStep(step) { document.getElementById("dep-step-method").style.display = step === "method" ? "block" : "none"; document.getElementById("dep-step-amount").style.display = step === "amount" ? "block" : "none"; document.getElementById("dep-step-confirm").style.display = step === "confirm" ? "block" : "none"; }
     window.selectDepMethod = (m) => { selectedMethod = m; const c = PAYMENT_ACCOUNTS[m] || PAYMENT_ACCOUNTS["TeleBirr"]; const b = document.getElementById("depMethodBadge"); b.textContent = c.badge; b.style.background = c.color; document.getElementById("depMethodName").textContent = m; showDepStep("amount"); };
     window.backToMethods = () => showDepStep("method");
-    window.backToAmount  = () => showDepStep("amount");
+    window.backToAmount = () => showDepStep("amount");
     window.setQuickAmount = (v) => { document.getElementById("depAmount").value = v; document.querySelectorAll(".q-btn").forEach(b => b.classList.toggle("active", b.textContent.startsWith(v + " "))); };
     window.goToTransferStep = () => {
       const amt = Number(document.getElementById("depAmount").value);
       if (!Number.isFinite(amt) || amt < MIN_DEPOSIT_ETB) return setMsg("depMsgAmt", `Minimum deposit is ${MIN_DEPOSIT_ETB} ETB.`);
       const c = PAYMENT_ACCOUNTS[selectedMethod] || PAYMENT_ACCOUNTS["TeleBirr"];
-      document.getElementById("cfmProvider").textContent = selectedMethod;
-      document.getElementById("cfmOwner").textContent = c.owner;
-      document.getElementById("cfmAmount").textContent = `${amt.toFixed(2)} ETB`;
-      document.getElementById("cfmAccount").textContent = c.account;
+      document.getElementById("cfmProvider").textContent = selectedMethod; document.getElementById("cfmOwner").textContent = c.owner; document.getElementById("cfmAmount").textContent = `${amt.toFixed(2)} ETB`; document.getElementById("cfmAccount").textContent = c.account;
       document.getElementById("cfmGuide").textContent = `Transfer ${amt.toFixed(2)} ETB to ${selectedMethod} (${c.account}), then paste SMS below.`;
       showDepStep("confirm");
     };
     window.copyAccount = () => { navigator.clipboard?.writeText(document.getElementById("cfmAccount").textContent).catch(() => {}); setMsg("depMsg", "Copied!"); };
 
     function makeCard(seed) {
-      let s = (seed * 9301 + 49297) % 233280;
-      const rand = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+      let s = (seed * 9301 + 49297) % 233280; const rand = () => (s = (s * 9301 + 49297) % 233280) / 233280;
       const g = Array(25).fill(0);
       for (let c=0;c<5;c++){ const [min,max]=cols[c], set=new Set(); while(set.size<5) set.add(Math.floor(rand()*(max-min+1))+min); const arr=[...set]; for (let r=0;r<5;r++) g[r*5+c]=arr[r]; }
       g[12]="FREE"; return g;
     }
 
     function syncBal(){
-      const bonusDisplay = bonusClaimed ? Math.min(balanceEtb, 30) : 0;
-      const mainDisplay = Math.max(balanceEtb - bonusDisplay, 0);
-      document.getElementById("bal").textContent = balanceEtb;
-      document.getElementById("wBal").textContent = balanceEtb;
-      document.getElementById("mainBal").textContent = mainDisplay.toFixed(2);
-      document.getElementById("bonusBal").textContent = bonusDisplay.toFixed(2);
+      const bonusDisplay = bonusClaimed ? Math.min(balanceEtb, 30) : 0; const mainDisplay = Math.max(balanceEtb - bonusDisplay, 0);
+      document.getElementById("bal").textContent = balanceEtb; document.getElementById("wBal").textContent = balanceEtb; document.getElementById("mainBal").textContent = mainDisplay.toFixed(2); document.getElementById("bonusBal").textContent = bonusDisplay.toFixed(2);
       document.getElementById("channelState").textContent = joinedChannel ? "Channel status: Verified (@tarikbingo)" : "Channel status: Not joined (@tarikbingo)";
-      document.getElementById("adminBox").style.display = isAdmin ? "block" : "none";
-      document.getElementById("adminAccountsBox").style.display = isAdmin ? "block" : "none";
+      document.getElementById("adminBox").style.display = isAdmin ? "block" : "none"; document.getElementById("adminAccountsBox").style.display = isAdmin ? "block" : "none";
       if (isAdmin) populateAccountInputs();
       updateWatchUI();
     }
 
     function updateBuyBtnLabel() {
       const count = selectedIds.size;
-      document.getElementById("buyBtn").textContent = count === 0
-        ? `Buy Cartella (${STAKE_PER_CARTELLA} ETB)`
-        : `Buy ${count} Cartella${count > 1 ? "s" : ""} (${count * STAKE_PER_CARTELLA} ETB)`;
+      document.getElementById("buyBtn").textContent = count === 0 ? `Buy Cartella (${STAKE_PER_CARTELLA} ETB)` : `Buy ${count} Cartella${count > 1 ? "s" : ""} (${count * STAKE_PER_CARTELLA} ETB)`;
     }
 
     window.switchWalletTab = (tab) => {
-      document.getElementById("dep-step-method").style.display = "none";
-      document.getElementById("dep-step-amount").style.display = "none";
-      document.getElementById("dep-step-confirm").style.display = "none";
+      document.getElementById("dep-step-method").style.display = "none"; document.getElementById("dep-step-amount").style.display = "none"; document.getElementById("dep-step-confirm").style.display = "none";
       if (tab === "dep") showDepStep("method");
-      document.getElementById("w-tab-wd").style.display  = tab === "wd"  ? "block" : "none";
-      document.getElementById("w-tab-led").style.display = tab === "led" ? "block" : "none";
-      document.getElementById("tabBtnDep").className = "btn " + (tab === "dep" ? "light" : "ghost");
-      document.getElementById("tabBtnWd").className  = "btn " + (tab === "wd"  ? "light" : "ghost");
-      document.getElementById("tabBtnLed").className = "btn " + (tab === "led" ? "light" : "ghost");
+      document.getElementById("w-tab-wd").style.display = tab === "wd" ? "block" : "none"; document.getElementById("w-tab-led").style.display = tab === "led" ? "block" : "none";
+      document.getElementById("tabBtnDep").className = "btn " + (tab === "dep" ? "light" : "ghost"); document.getElementById("tabBtnWd").className = "btn " + (tab === "wd" ? "light" : "ghost"); document.getElementById("tabBtnLed").className = "btn " + (tab === "led" ? "light" : "ghost");
     };
 
     function renderSections(){
@@ -514,7 +449,7 @@
             if (selectedIds.has(i)) selectedIds.delete(i);
             else {
               const rem = Math.max(0, MAX_CARTELLAS_PER_ROUND - owned.size);
-              if (rem === 0) return setMsg("playMsg", `Round ${currentRound} limit reached (${owned.size} owned). Tap Next Round.`);
+              if (rem === 0) return setMsg("playMsg", `Round ${currentRound} limit reached (${owned.size} owned).`);
               if (selectedIds.size >= rem) return setMsg("playMsg", `You can select up to ${rem} more cartella(s) this round.`);
               selectedIds.add(i);
             }
@@ -527,10 +462,7 @@
     }
 
     function buildCardHtml(cardId, title, badgeText, badgeColor) {
-      const cells = makeCard(cardId).map((v, i) => {
-        const isHit = i === 12 || marks.has(v);
-        return `<div class="cell${i === 12 ? " free" : ""}${isHit ? " marked" : ""}">${v === "FREE" ? "★" : v}</div>`;
-      }).join("");
+      const cells = makeCard(cardId).map((v, i) => `<div class="cell${i === 12 ? " free" : ""}${i === 12 || marks.has(v) ? " marked" : ""}">${v === "FREE" ? "★" : v}</div>`).join("");
       return `<div class="mini-card"><div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:11px;font-weight:800;"><span>${title}</span><span style="color:${badgeColor};">${badgeText}</span></div><div class="bingo-hdr"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><div class="card5">${cells}</div></div>`;
     }
 
@@ -539,25 +471,11 @@
       document.getElementById("prevNum").textContent = `${list.length} / ${MAX_CARTELLAS_PER_ROUND} cartellas`;
       document.getElementById("prevStatus").textContent = owned.size ? `Owned: ${owned.size}` : (onlyWatching ? "Watching Only" : "1–3 allowed");
       const el = document.getElementById("previewCards");
-      el.innerHTML = list.length
-        ? list.map(id => owned.has(id) ? buildCardHtml(id, `CARTELA #${id}`, "OWNED ✓", "#4ade80") : buildCardHtml(id, `CARTELA #${id}`, "SELECTED", "#38bdf8")).join("")
-        : `<div class="mini-card" style="text-align:center;color:var(--muted);font-size:12px;">${onlyWatching ? "Watching Only this round. Wait for Next Round." : "Pick 1 to 3 cartellas (1 is enough)."}</div>`;
+      el.innerHTML = list.length ? list.map(id => owned.has(id) ? buildCardHtml(id, `CARTELA #${id}`, "OWNED ✓", "#4ade80") : buildCardHtml(id, `CARTELA #${id}`, "SELECTED", "#38bdf8")).join("") : `<div class="mini-card" style="text-align:center;color:var(--muted);font-size:12px;">${onlyWatching ? "Watching Only this round." : "Pick 1 to 3 cartellas (1 is enough)."}</div>`;
     }
 
-    function renderMaster(){
-      const el = document.getElementById("masterGrid"); el.innerHTML = "";
-      for (let r = 0; r < 15; r++) for (let c = 0; c < 5; c++) {
-        const n = c * 15 + r + 1, d = document.createElement("div");
-        d.className = "m-cell" + (called.has(n) ? " hit" : ""); d.textContent = n; el.appendChild(d);
-      }
-    }
-
-    function renderLiveCards(){
-      const ids = [...owned]; const el = document.getElementById("liveCards");
-      el.innerHTML = ids.length
-        ? ids.map(id => buildCardHtml(id, `CARTELA #${id}`, "ACTIVE", "#38bdf8")).join("")
-        : `<div class="mini-card" style="text-align:center;color:#fde68a;font-size:12px;">👁 Watching Only — Round ${currentRound}.</div>`;
-    }
+    function renderMaster(){ const el = document.getElementById("masterGrid"); el.innerHTML = ""; for (let r = 0; r < 15; r++) for (let c = 0; c < 5; c++) { const n = c * 15 + r + 1, d = document.createElement("div"); d.className = "m-cell" + (called.has(n) ? " hit" : ""); d.textContent = n; el.appendChild(d); } }
+    function renderLiveCards(){ const ids = [...owned]; const el = document.getElementById("liveCards"); el.innerHTML = ids.length ? ids.map(id => buildCardHtml(id, `CARTELA #${id}`, "ACTIVE", "#38bdf8")).join("") : `<div class="mini-card" style="text-align:center;color:#fde68a;font-size:12px;">👁 Watching Only — Round ${currentRound}.</div>`; }
 
     async function loadAdminDeposits(){
       if (!isAdmin || !initData) return;
@@ -571,125 +489,98 @@
     }
 
     window.resolveDep = async (id, action) => {
-      try {
-        const res = await fetch(`${API_BASE}/api/admin/deposits/${id}/resolve`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, action }) });
-        const data = await res.json();
-        if (!res.ok) return alert(data.error || "Failed");
-        await loadSession(true); await loadAdminDeposits();
-      } catch { alert("Network error"); }
+      try { const res = await fetch(`${API_BASE}/api/admin/deposits/${id}/resolve`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, action }) }); const data = await res.json(); if (!res.ok) return alert(data.error || "Failed"); await loadSession(true); await loadAdminDeposits(); } catch { alert("Network error"); }
     };
 
     async function loadSession(forceResetLocked = false){
       if (!initData) return setMsg("playMsg", "Pick 1 to 3 cartellas (1–400). Open in Telegram to sync.");
-      setMsg("playMsg", "Syncing with server...");
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        try {
-          const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 9000);
-          const res = await fetch(`${API_BASE}/api/session`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData }), signal: ctrl.signal });
-          clearTimeout(t);
-          const data = await res.json();
-          if (!res.ok) return setMsg("playMsg", data.error || "Session error");
-          const serverRound = Number(data.roundId || 1);
-          if (serverRound !== currentRound || forceResetLocked) selectedIds.clear();
-          currentRound = serverRound;
-          document.getElementById("roundLbl").textContent = currentRound;
-          balanceEtb = Number(data.user?.balanceEtb || 0);
-          joinedChannel = Boolean(data.user?.joinedChannel);
-          bonusClaimed = Boolean(data.user?.bonusClaimed);
-          isAdmin = Boolean(data.isAdmin);
-          owned = new Set((data.user?.owned || []).map(Number));
-          takenByOthers = new Set((data.locked || []).filter(item => String(item.userId) !== String(data.user?.id || currentUserId)).map(item => Number(item.cardId)));
-          syncBal(); updateBuyBtnLabel(); renderSections(); renderPreview(); renderLiveCards();
-          if (isAdmin) loadAdminDeposits();
-          setMsg("playMsg", joinedChannel ? `Round ${currentRound}: Pick 1 to 3 cartellas and tap Buy.` : "Join @tarikbingo and verify in the bot to claim 30 ETB.");
-          return;
-        } catch {
-          if (attempt === 2) setMsg("playMsg", "Backend waking up or offline. Tap Refresh in a moment.");
-        }
-      }
+      try {
+        const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 9000);
+        const res = await fetch(`${API_BASE}/api/session`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData }), signal: ctrl.signal });
+        clearTimeout(t);
+        const data = await res.json();
+        if (!res.ok) return setMsg("playMsg", data.error || "Session error");
+        const serverRound = Number(data.roundId || 1);
+        if (serverRound !== currentRound || forceResetLocked) selectedIds.clear();
+        currentRound = serverRound;
+        document.getElementById("roundLbl").textContent = currentRound;
+        balanceEtb = Number(data.user?.balanceEtb || 0); joinedChannel = Boolean(data.user?.joinedChannel); bonusClaimed = Boolean(data.user?.bonusClaimed); isAdmin = Boolean(data.isAdmin);
+        owned = new Set((data.user?.owned || []).map(Number));
+        takenByOthers = new Set((data.locked || []).filter(item => String(item.userId) !== String(data.user?.id || currentUserId)).map(item => Number(item.cardId)));
+        syncBal(); updateBuyBtnLabel(); renderSections(); renderPreview(); renderLiveCards();
+        if (isAdmin) loadAdminDeposits();
+        setMsg("playMsg", joinedChannel ? `Round ${currentRound}: Pick 1 to 3 cartellas and tap Buy.` : "Join @tarikbingo and verify in the bot.");
+      } catch {}
     }
 
-    function switchView(id){
-      document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
-      document.getElementById(id).classList.add("active");
-      document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.v===id));
-      if (id === "v-wallet" && isAdmin) loadAdminDeposits();
-    }
+    function switchView(id){ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active")); document.getElementById(id).classList.add("active"); document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.v===id)); if (id === "v-wallet" && isAdmin) loadAdminDeposits(); }
     document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>switchView(b.dataset.v));
     document.getElementById("refreshDepsBtn").onclick = loadAdminDeposits;
 
     document.getElementById("depSubmit").onclick = async () => {
-      const amountEtb = Number(document.getElementById("depAmount").value);
-      const ref = `[${selectedMethod}] ${document.getElementById("depSms").value.trim()}`.slice(0, 80);
-      if (!initData) return setMsg("depMsg", "Open inside Telegram.");
-      if (!amountEtb || amountEtb < MIN_DEPOSIT_ETB) return setMsg("depMsg", `Minimum deposit is ${MIN_DEPOSIT_ETB} ETB.`);
-      try {
-        const res = await fetch(`${API_BASE}/api/deposit-request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, amountEtb, ref }) });
-        const data = await res.json();
-        if (!res.ok) return setMsg("depMsg", data.error || "Failed.");
-        document.getElementById("depSms").value = "";
-        addLedger(`Deposit #${data.deposit.id} (${selectedMethod})`, amountEtb, "Pending");
-        setMsg("depMsg", `Deposit #${data.deposit.id} sent.`);
-        if (isAdmin) loadAdminDeposits();
-      } catch { setMsg("depMsg", "Network error."); }
+      const amountEtb = Number(document.getElementById("depAmount").value); const ref = `[${selectedMethod}] ${document.getElementById("depSms").value.trim()}`.slice(0, 80);
+      if (!initData) return setMsg("depMsg", "Open inside Telegram."); if (!amountEtb || amountEtb < MIN_DEPOSIT_ETB) return setMsg("depMsg", `Minimum deposit is ${MIN_DEPOSIT_ETB} ETB.`);
+      try { const res = await fetch(`${API_BASE}/api/deposit-request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, amountEtb, ref }) }); const data = await res.json(); if (!res.ok) return setMsg("depMsg", data.error || "Failed."); document.getElementById("depSms").value = ""; addLedger(`Deposit #${data.deposit.id} (${selectedMethod})`, amountEtb, "Pending"); setMsg("depMsg", `Deposit #${data.deposit.id} sent.`); if (isAdmin) loadAdminDeposits(); } catch { setMsg("depMsg", "Network error."); }
     };
 
     document.getElementById("wdSubmit").onclick = async () => {
-      const amountEtb = Number(document.getElementById("wdAmount").value);
-      const provider = document.getElementById("wdProvider").value, fullName = document.getElementById("wdName").value.trim(), account = document.getElementById("wdAccount").value.trim();
-      if (!initData) return setMsg("wdMsg", "Open inside Telegram.");
-      if (!amountEtb || amountEtb < MIN_DEPOSIT_ETB) return setMsg("wdMsg", `Minimum withdrawal is ${MIN_DEPOSIT_ETB} ETB.`);
-      if (!fullName || !account) return setMsg("wdMsg", "Enter name and account.");
-      try {
-        const res = await fetch(`${API_BASE}/api/withdraw-request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, amountEtb, provider, fullName, account }) });
-        const data = await res.json();
-        if (!res.ok) return setMsg("wdMsg", data.error || "Failed.");
-        balanceEtb = Number(data.balanceEtb ?? balanceEtb);
-        document.getElementById("wdAmount").value = ""; document.getElementById("wdName").value = ""; document.getElementById("wdAccount").value = "";
-        syncBal(); addLedger(`Withdraw #${data.withdrawal.id} (${provider})`, -amountEtb, "Pending");
-        setMsg("wdMsg", `Withdrawal #${data.withdrawal.id} sent.`);
-      } catch { setMsg("wdMsg", "Network error."); }
+      const amountEtb = Number(document.getElementById("wdAmount").value); const provider = document.getElementById("wdProvider").value, fullName = document.getElementById("wdName").value.trim(), account = document.getElementById("wdAccount").value.trim();
+      if (!initData) return setMsg("wdMsg", "Open inside Telegram."); if (!amountEtb || amountEtb < MIN_DEPOSIT_ETB) return setMsg("wdMsg", `Minimum withdrawal is ${MIN_DEPOSIT_ETB} ETB.`); if (!fullName || !account) return setMsg("wdMsg", "Enter name and account.");
+      try { const res = await fetch(`${API_BASE}/api/withdraw-request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, amountEtb, provider, fullName, account }) }); const data = await res.json(); if (!res.ok) return setMsg("wdMsg", data.error || "Failed."); balanceEtb = Number(data.balanceEtb ?? balanceEtb); document.getElementById("wdAmount").value = ""; document.getElementById("wdName").value = ""; document.getElementById("wdAccount").value = ""; syncBal(); addLedger(`Withdraw #${data.withdrawal.id} (${provider})`, -amountEtb, "Pending"); setMsg("wdMsg", `Withdrawal #${data.withdrawal.id} sent.`); } catch { setMsg("wdMsg", "Network error."); }
     };
 
     document.getElementById("searchCartella").oninput = (e) => { const n = Number(e.target.value.trim()); if (n >= 1 && n <= MAX_CARTELLA) document.getElementById(`c-btn-${n}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
     document.getElementById("randomCartella").onclick = () => {
-      if (onlyWatching && owned.size === 0) return setMsg("playMsg", "Watching Only: Wait for Next Round.");
+      if (onlyWatching && owned.size === 0) return setMsg("playMsg", "Watching Only.");
       const rem = MAX_CARTELLAS_PER_ROUND - (owned.size + selectedIds.size);
       if (rem <= 0) return setMsg("playMsg", `Maximum ${MAX_CARTELLAS_PER_ROUND} cartellas allowed per round!`);
-      let n = Math.floor(Math.random() * MAX_CARTELLA) + 1;
-      while (owned.has(n) || takenByOthers.has(n) || selectedIds.has(n)) n = (n % MAX_CARTELLA) + 1;
-      selectedIds.add(n); document.getElementById("searchCartella").value = n;
-      updateBuyBtnLabel(); renderSections(); renderPreview();
-      document.getElementById(`c-btn-${n}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      let n = Math.floor(Math.random() * MAX_CARTELLA) + 1; while (owned.has(n) || takenByOthers.has(n) || selectedIds.has(n)) n = (n % MAX_CARTELLA) + 1;
+      selectedIds.add(n); document.getElementById("searchCartella").value = n; updateBuyBtnLabel(); renderSections(); renderPreview(); document.getElementById(`c-btn-${n}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     };
     document.getElementById("clearSelBtn").onclick = () => { selectedIds.clear(); updateBuyBtnLabel(); renderSections(); renderPreview(); };
 
     document.getElementById("buyBtn").onclick = async () => {
-      if (onlyWatching && owned.size === 0) return setMsg("playMsg", "Watching Only: Wait for Next Round.");
+      if (onlyWatching && owned.size === 0) return setMsg("playMsg", "Watching Only.");
       if (!selectedIds.size) return setMsg("playMsg", "Pick at least 1 cartella (up to 3).");
       if (!initData) return setMsg("playMsg", "Telegram initData missing.");
       if (!joinedChannel) return setMsg("playMsg", "Join @tarikbingo first.");
       const toBuy = [...selectedIds]; let boughtCount = 0;
       for (const cardId of toBuy) {
-        try {
-          const res = await fetch(`${API_BASE}/api/buy-cartella`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, cardId }) });
-          const data = await res.json();
-          if (!res.ok) { setMsg("playMsg", data.error || `Failed #${cardId}.`); break; }
-          balanceEtb = Number(data.balanceEtb ?? balanceEtb);
-          owned = new Set((data.owned || []).map(Number));
-          selectedIds.delete(cardId); boughtCount += 1;
-          addLedger(`Cartella #${cardId} (R${currentRound})`, -STAKE_PER_CARTELLA, "Bought");
-        } catch { setMsg("playMsg", `Network error buying #${cardId}.`); break; }
+        try { const res = await fetch(`${API_BASE}/api/buy-cartella`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, cardId }) }); const data = await res.json(); if (!res.ok) { setMsg("playMsg", data.error || `Failed #${cardId}.`); break; } balanceEtb = Number(data.balanceEtb ?? balanceEtb); owned = new Set((data.owned || []).map(Number)); selectedIds.delete(cardId); boughtCount += 1; addLedger(`Cartella #${cardId} (R${currentRound})`, -STAKE_PER_CARTELLA, "Bought"); } catch { setMsg("playMsg", `Network error buying #${cardId}.`); break; }
       }
       syncBal(); updateBuyBtnLabel(); renderSections(); renderPreview();
-      if (boughtCount) setMsg("playMsg", `Purchased ${boughtCount} cartella(s) for Round ${currentRound}!`);
+      if (boughtCount) setMsg("playMsg", `Purchased ${boughtCount} cartella(s) for Round ${currentRound}! Auto-entering Live when timer hits 0s.`);
     };
 
-    function stopRound(reason) { roundEnded = true; clearInterval(drawTimer); drawTimer = null; document.getElementById("claimBtn").disabled = true; setMsg("liveMsg", reason); }
+    function scheduleAutoReturnToPlay(titleText, bodyText) {
+      if (autoReturnTimer) return;
+      roundEnded = true;
+      document.getElementById("claimBtn").disabled = true;
+      document.querySelector("#winModal h2").textContent = titleText;
+      document.getElementById("winText").textContent = bodyText;
+      document.getElementById("winModal").classList.add("show");
+      let left = 3;
+      document.getElementById("nextRoundSec").textContent = left + "s";
+      document.getElementById("nextRoundBar").style.width = "100%";
+
+      autoReturnTimer = setInterval(async () => {
+        left -= 1;
+        if (left > 0) {
+          document.getElementById("nextRoundSec").textContent = left + "s";
+          document.getElementById("nextRoundBar").style.width = `${(left / 3) * 100}%`;
+        } else {
+          clearInterval(autoReturnTimer);
+          autoReturnTimer = null;
+          document.getElementById("winModal").classList.remove("show");
+          await nextRound();
+        }
+      }, 1000);
+    }
 
     window.startLive = function(isWatchOnly = false){
       switchView("v-live");
       roundEnded = false;
+      roundFinishedTriggered = false;
       document.getElementById("claimBtn").disabled = isWatchOnly || owned.size === 0;
       setMsg("liveMsg", isWatchOnly ? `Round ${currentRound}: Watching Only.` : `Round ${currentRound}: Playing ${owned.size} cartella(s).`);
       renderMaster(); renderLiveCards(); updateWatchUI();
@@ -709,45 +600,32 @@
       let payout = 0;
       if (initData) {
         try {
-          const res = await fetch(`${API_BASE}/api/claim-bingo`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ initData, cardId: winnerId }),
-          });
+          const res = await fetch(`${API_BASE}/api/claim-bingo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, cardId: winnerId }) });
           const data = await res.json();
           if (!res.ok) return setMsg("liveMsg", data.error || "Claim failed.");
-          payout = Number(data.payout || 0);
-          balanceEtb = Number(data.balanceEtb ?? balanceEtb);
-          syncBal();
-          addLedger(`BINGO Win #${winnerId} (R${currentRound})`, payout, "Won");
-        } catch {
-          return setMsg("liveMsg", "Network error claiming BINGO.");
-        }
+          payout = Number(data.payout || 0); balanceEtb = Number(data.balanceEtb ?? balanceEtb);
+          syncBal(); addLedger(`BINGO Win #${winnerId} (R${currentRound})`, payout, "Won");
+        } catch { return setMsg("liveMsg", "Network error claiming BINGO."); }
       }
-      stopRound(`BINGO! Round ${currentRound} won by #${winnerId} (+${payout} ETB).`);
-      document.getElementById("winText").textContent = `Cartella #${winnerId} won Round ${currentRound}! Payout: ${payout} ETB.`;
-      document.getElementById("winModal").classList.add("show");
+      scheduleAutoReturnToPlay("BINGO CONFIRMED!", `Cartella #${winnerId} won Round ${currentRound}! Payout: ${payout} ETB.`);
     };
 
     window.nextRound = async function() {
       if (nextRoundBusy) return; nextRoundBusy = true;
+      if (autoReturnTimer) { clearInterval(autoReturnTimer); autoReturnTimer = null; }
       document.getElementById("winModal").classList.remove("show");
-      clearInterval(drawTimer); drawTimer = null; roundEnded = true;
+      roundEnded = true;
       let serverRound = currentRound + 1;
       if (initData) {
-        try {
-          const res = await fetch(`${API_BASE}/api/next-round`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData }) });
-          const data = await res.json();
-          if (res.ok && data.roundId) serverRound = Number(data.roundId);
-        } catch {}
+        try { const res = await fetch(`${API_BASE}/api/next-round`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData }) }); const data = await res.json(); if (res.ok && data.roundId) serverRound = Number(data.roundId); } catch {}
       }
-      currentRound = serverRound;
+      currentRound = serverRound; roundFinishedTriggered = false;
       owned.clear(); takenByOthers.clear(); selectedIds.clear(); called.clear(); recentCalls = []; marks.clear(); onlyWatching = false; timer = 45;
-      document.getElementById("roundLbl").textContent = currentRound;
-      document.getElementById("timer").textContent = timer + "s";
+      document.getElementById("roundLbl").textContent = currentRound; document.getElementById("timer").textContent = timer + "s";
       updateBuyBtnLabel(); updateWatchUI(); renderSections(); renderPreview(); renderMaster(); renderLiveCards();
       await loadSession(true);
       switchView("v-play");
-      setMsg("playMsg", `Round ${currentRound} started! All cartellas (1–400) unlocked.`);
+      setMsg("playMsg", `Round ${currentRound} started! Pick 1 to 3 cartellas.`);
       nextRoundBusy = false;
     };
 
@@ -758,27 +636,23 @@
         const st = await res.json();
         const serverRound = Number(st.roundId || currentRound);
         if (serverRound !== currentRound) {
-          currentRound = serverRound;
+          if (autoReturnTimer) { clearInterval(autoReturnTimer); autoReturnTimer = null; document.getElementById("winModal").classList.remove("show"); }
+          currentRound = serverRound; roundFinishedTriggered = false;
           owned.clear(); takenByOthers.clear(); selectedIds.clear(); marks.clear(); onlyWatching = false; roundEnded = false;
           await loadSession(true);
+          switchView("v-play");
         }
         timer = Number(st.secondsLeft ?? timer);
-        document.getElementById("roundLbl").textContent = currentRound;
-        document.getElementById("timer").textContent = timer + "s";
-        document.getElementById("stRound").textContent = currentRound;
-        document.getElementById("stSold").textContent = st.soldCount ?? 0;
-        document.getElementById("stDerash").textContent = st.derash ?? 0;
+        document.getElementById("roundLbl").textContent = currentRound; document.getElementById("timer").textContent = timer + "s";
+        document.getElementById("stRound").textContent = currentRound; document.getElementById("stSold").textContent = st.soldCount ?? 0; document.getElementById("stDerash").textContent = st.derash ?? 0;
 
         const balls = Array.isArray(st.calledBalls) ? st.calledBalls : [];
-        called = new Set(balls.map(b => Number(b.n)));
-        recentCalls = balls.slice(-6).reverse().map(b => b.label);
+        called = new Set(balls.map(b => Number(b.n))); recentCalls = balls.slice(-6).reverse().map(b => b.label);
         document.getElementById("calledCount").textContent = `${balls.length} / ${MAX_CALLS}`;
         if (balls.length) {
           document.getElementById("ballText").textContent = balls[balls.length - 1].label;
           if (document.getElementById("autoMark").checked && owned.size) {
-            for (const b of balls) {
-              for (const id of owned) if (makeCard(id).includes(Number(b.n))) marks.add(Number(b.n));
-            }
+            for (const b of balls) for (const id of owned) if (makeCard(id).includes(Number(b.n))) marks.add(Number(b.n));
           }
         }
 
@@ -786,26 +660,36 @@
           const key = `${st.winnerClaimed.roundId}-${st.winnerClaimed.cardId}`;
           if (key !== lastWinnerKey) {
             lastWinnerKey = key;
-            stopRound(`Round ${st.winnerClaimed.roundId} won by #${st.winnerClaimed.cardId}!`);
+            scheduleAutoReturnToPlay("BINGO CONFIRMED!", `Winner #${st.winnerClaimed.cardId} won ${st.winnerClaimed.payout} ETB!`);
           }
+        } else if (balls.length >= MAX_CALLS && !roundFinishedTriggered) {
+          roundFinishedTriggered = true;
+          scheduleAutoReturnToPlay("DRAW FINISHED", `All ${MAX_CALLS} balls called for Round ${currentRound}.`);
         }
 
         const onLive = document.getElementById("v-live").classList.contains("active");
-        if (st.phase === "live" && !onLive && owned.size === 0) {
-          onlyWatching = true;
-          updateWatchUI();
+        const onWallet = document.getElementById("v-wallet").classList.contains("active");
+        const onInvite = document.getElementById("v-invite").classList.contains("active");
+        if ((st.phase === "live" || timer <= 0) && !onLive && !onWallet && !onInvite && !autoReturnTimer) {
+          onlyWatching = owned.size === 0;
+          startLive(onlyWatching);
         }
-        updateStatsStrip();
-        renderMaster();
-        renderLiveCards();
+        updateStatsStrip(); renderMaster(); renderLiveCards();
       } catch {}
     }
 
     setInterval(pollRoundState, 2000);
-
     setInterval(()=>{
-      if (timer > 0) timer -= 1;
-      document.getElementById("timer").textContent = timer + "s";
+      if (timer > 0) {
+        timer -= 1;
+        document.getElementById("timer").textContent = timer + "s";
+      } else {
+        const onPlay = document.getElementById("v-play").classList.contains("active");
+        if (onPlay && !autoReturnTimer) {
+          onlyWatching = owned.size === 0;
+          startLive(onlyWatching);
+        }
+      }
     }, 1000);
 
     syncBal(); updateBuyBtnLabel(); updateWatchUI(); renderSections(); renderPreview(); renderMaster(); renderLiveCards(); renderLedger(); loadSession(true); pollRoundState();
