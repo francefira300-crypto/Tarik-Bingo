@@ -31,13 +31,12 @@
     .watch-banner.show { display:block; }
     .watch-top { display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:900; font-size:13px; margin-bottom:4px; }
     .watch-actions { display:flex; gap:8px; margin-top:8px; }
-    .stats-strip { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:10px; }
-    .stat-box { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 4px; text-align:center; }
-    .stat-box .k { font-size:9px; color:var(--muted); font-weight:800; }
-    .stat-box .v { font-size:12px; font-weight:900; color:#fff; margin-top:2px; }
-    .recent-pills { display:flex; gap:5px; overflow-x:auto; margin-bottom:8px; padding-bottom:2px; }
-    .r-pill { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:4px 8px; font-size:10px; font-weight:800; color:#a7f3d0; white-space:nowrap; }
-    .r-pill.latest { background:var(--gold); border-color:#fef08a; color:#061310; }
+    .stats-strip { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:10px; }
+    .stat-box { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:8px 4px; text-align:center; }
+    .stat-box .k { font-size:9px; color:var(--muted); font-weight:800; line-height:1.15; }
+    .stat-box .v { font-size:13px; font-weight:900; color:#fff; margin-top:3px; }
+    .stat-box .v.gold { color:var(--gold); }
+    .stat-box .v.emerald { color:#34d399; }
     .view { display:none; padding:12px 14px; }
     .view.active { display:block; }
     .card-box { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px; }
@@ -69,18 +68,62 @@
     .cell { aspect-ratio:1; border:none; border-radius:7px; background:#103028; color:#fff; font-weight:800; font-size:12px; display:grid; place-items:center; }
     .cell.marked { background:var(--ok); color:#052e16; }
     .cell.free { background:var(--gold); color:#061310; }
-    .live-grid { display:grid; grid-template-columns:1fr 1.35fr; gap:10px; }
-    .bingo-hdr { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; margin-bottom:5px; }
-    .bingo-hdr span { text-align:center; font-weight:900; font-size:12px; color:var(--gold); background:#103028; border:1px solid var(--line); border-radius:5px; padding:4px 0; }
+
+    /* Tarik Bingo Signature Emerald & Gold Live Layout */
+    .live-layout { display:grid; grid-template-columns:1.02fr 1.48fr; gap:8px; align-items:start; }
+    .board-panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; }
+    .bingo-hdr-tarik { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; margin-bottom:4px; }
+    .bingo-hdr-tarik span { text-align:center; font-weight:900; font-size:11px; border-radius:5px; padding:4px 0; border:1px solid var(--line); }
+    .bh-b { background:#064e3b; color:#6ee7b7; }
+    .bh-i { background:#0f766e; color:#99f6e4; }
+    .bh-n { background:linear-gradient(135deg,#fbbf24,#f59e0b); color:#061310; border-color:#fef08a; }
+    .bh-g { background:#047857; color:#a7f3d0; }
+    .bh-o { background:#115e59; color:#fde68a; }
     .master { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; }
-    .m-cell { font-size:10px; padding:5px 0; text-align:center; border-radius:4px; background:var(--bg); }
-    .m-cell.hit { background:var(--accent); color:#042f24; font-weight:800; }
-    .ball { text-align:center; padding:12px; border-radius:14px; background:#103028; border:1px solid var(--gold); margin-bottom:10px; }
-    .ball .n { font-size:26px; font-weight:900; color:var(--gold); }
-    .audio-bar { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px; }
-    .audio-btn { padding:7px 8px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:#ecfdf5; font-size:11px; font-weight:800; cursor:pointer; }
-    .audio-btn.on { border-color:var(--gold); color:var(--gold); background:#103028; }
-    .auto-pill { margin-top:10px; padding:8px 10px; border-radius:10px; background:var(--bg); border:1px solid var(--gold); color:var(--gold); font-size:11px; font-weight:900; text-align:center; letter-spacing:.4px; }
+    .m-cell { font-size:10px; padding:5px 0; text-align:center; border-radius:5px; background:var(--bg); color:#d1fae5; font-weight:700; border:1px solid rgba(31,82,68,.55); }
+    .m-cell.hit { background:var(--accent); color:#042f24; font-weight:900; border-color:#6ee7b7; box-shadow:0 0 8px rgba(16,185,129,.45); }
+
+    .live-right { display:flex; flex-direction:column; gap:8px; }
+    .calls-strip { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:6px; }
+    .recent-circles { display:flex; gap:5px; overflow-x:auto; align-items:center; }
+    .ball-pill { width:34px; height:34px; border-radius:999px; display:grid; place-items:center; font-size:9px; font-weight:900; flex-shrink:0; border:1px solid var(--line); }
+    .bp-b { background:#065f46; color:#d1fae5; }
+    .bp-i { background:#0f766e; color:#ecfdf5; }
+    .bp-n { background:var(--gold); color:#061310; border-color:#fef08a; }
+    .bp-g { background:#10b981; color:#042f24; }
+    .bp-o { background:#134e4a; color:#fde68a; border-color:var(--gold); }
+    .mute-icon-btn { background:var(--card); border:1px solid var(--line); border-radius:999px; color:var(--gold); width:32px; height:32px; font-size:15px; cursor:pointer; display:grid; place-items:center; flex-shrink:0; }
+
+    .big-ball-card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px; display:flex; justify-content:center; align-items:center; }
+    .ball-ring { width:78px; height:78px; border-radius:999px; border:3px solid var(--gold); background:radial-gradient(circle at 30% 30%, #103028, #061310); display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 0 18px rgba(251,191,36,.28); }
+    .ball-ring .lbl { font-size:20px; font-weight:900; color:var(--gold); line-height:1.1; }
+    .ball-ring .sub { font-size:9px; font-weight:800; color:#a7f3d0; margin-top:2px; }
+
+    .auto-panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px; }
+    .auto-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+    .auto-row span { font-size:11px; font-weight:900; letter-spacing:.5px; color:var(--gold); }
+    .switch { position:relative; display:inline-block; width:44px; height:24px; }
+    .switch input { opacity:0; width:0; height:0; }
+    .slider { position:absolute; cursor:pointer; inset:0; background:var(--bg); border-radius:999px; transition:.2s; border:1px solid var(--line); }
+    .slider:before { position:absolute; content:""; height:18px; width:18px; left:2px; bottom:2px; background:#d1fae5; border-radius:50%; transition:.2s; }
+    .switch input:checked + .slider { background:var(--accent); border-color:#6ee7b7; }
+    .switch input:checked + .slider:before { transform:translateX(20px); background:#042f24; }
+
+    .live-cards-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .live-card-item { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:5px; }
+    .live-card-item.full-span { grid-column:1 / -1; max-width:200px; width:100%; justify-self:center; }
+    .lc-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:2px; }
+    .lc-cell { aspect-ratio:1; border-radius:4px; background:var(--card); color:#ecfdf5; font-weight:900; font-size:9px; display:grid; place-items:center; border:1px solid rgba(31,82,68,.5); }
+    .lc-cell.marked { background:var(--accent); color:#042f24; border-color:#6ee7b7; }
+    .lc-cell.free { background:var(--gold); color:#061310; border-color:#fef08a; font-size:10px; }
+    .lc-foot { text-align:center; font-size:9px; font-weight:800; color:var(--gold); margin-top:4px; letter-spacing:.3px; }
+
+    .live-bottom-bar { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:10px; }
+    .lb-btn { padding:11px 6px; border:none; border-radius:12px; font-weight:900; font-size:12px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px; }
+    .lb-leave { background:#991b1b; color:#fecaca; border:1px solid #ef4444; }
+    .lb-refresh { background:var(--card); color:#d1fae5; border:1px solid var(--line); }
+    .lb-auto { background:linear-gradient(135deg,#065f46,#103028); color:var(--gold); border:1px solid var(--gold); }
+
     .dep-item { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; font-size:12px; }
     .dep-actions { display:flex; gap:8px; margin-top:8px; }
     .method-row { width:100%; display:flex; justify-content:space-between; align-items:center; padding:14px; border-radius:14px; border:1px solid var(--line); background:var(--bg); color:#fff; cursor:pointer; margin-bottom:10px; font-size:14px; font-weight:800; }
@@ -93,7 +136,7 @@
     .ref-stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
     .ref-box { background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:12px; text-align:center; }
     .ref-box .v { font-size:20px; font-weight:900; color:var(--gold); margin-top:4px; }
-    .nav { position:fixed; bottom:0; left:0; right:0; display:grid; grid-template-columns:repeat(4,1fr); background:var(--panel); border-top:1px solid var(--line); }
+    .nav { position:fixed; bottom:0; left:0; right:0; display:grid; grid-template-columns:repeat(4,1fr); background:var(--panel); border-top:1px solid var(--line); z-index:20; }
     .nav button { background:none; border:none; color:var(--muted); padding:11px 4px; font-weight:800; font-size:12px; cursor:pointer; }
     .nav button.active { color:var(--gold); }
     .modal { position:fixed; inset:0; background:rgba(2,6,23,.85); display:none; align-items:center; justify-content:center; padding:18px; z-index:30; }
@@ -159,47 +202,54 @@
     <div class="watch-banner" id="liveWatchBanner">
       <div class="watch-top"><span id="lblWatchOnly2">👁 Watching Only</span><span id="liveWatchRound">Round 1</span></div>
       <div id="lblSpectating">You did not buy a cartella this round. Spectating live draws only.</div>
-      <div class="watch-actions">
-        <button class="btn ghost" type="button" onclick="leaveToPlay()" id="btnLeave">Leave</button>
-        <button class="btn primary" type="button" onclick="refreshSessionState()" id="btnRefreshLive">Refresh</button>
-      </div>
     </div>
 
     <div class="stats-strip">
-      <div class="stat-box"><div class="k">ROUND</div><div class="v" id="stRound">1</div></div>
-      <div class="stat-box"><div class="k">SOLD</div><div class="v" id="stSold">0</div></div>
+      <div class="stat-box"><div class="k">ROUND</div><div class="v" id="stRound">TB1</div></div>
+      <div class="stat-box"><div class="k">CARTELLAS<br>SOLD</div><div class="v emerald" id="stSold">0</div></div>
       <div class="stat-box"><div class="k">BET</div><div class="v">10</div></div>
-      <div class="stat-box"><div class="k">DERASH</div><div class="v" id="stDerash">0</div></div>
-      <div class="stat-box"><div class="k">CALLED</div><div class="v" id="stCalled">0/30</div></div>
+      <div class="stat-box"><div class="k">DERASH</div><div class="v gold" id="stDerash">0</div></div>
+      <div class="stat-box"><div class="k">CALLED</div><div class="v" id="stCalled">0</div></div>
     </div>
 
-    <div class="recent-pills" id="recentPills"></div>
-
-    <div class="live-grid">
-      <div class="card-box" style="padding:8px;">
-        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">1–75 Board</div>
-        <div class="bingo-hdr"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+    <div class="live-layout">
+      <div class="board-panel">
+        <div class="bingo-hdr-tarik">
+          <span class="bh-b">B</span><span class="bh-i">I</span><span class="bh-n">N</span><span class="bh-g">G</span><span class="bh-o">O</span>
+        </div>
         <div class="master" id="masterGrid"></div>
       </div>
-      <div>
-        <div class="ball">
-          <div style="font-size:10px;color:#a7f3d0;">CALLED BALL</div>
-          <div class="n" id="ballText">-</div>
-          <div style="font-size:11px;" id="calledCount">0 / 30</div>
+
+      <div class="live-right">
+        <div class="calls-strip">
+          <div class="recent-circles" id="recentPills"></div>
+          <button class="mute-icon-btn" id="soundMasterBtn" type="button" title="Toggle Sound">🔊</button>
         </div>
-        <div class="audio-bar">
-          <button class="audio-btn on" id="sfxToggleBtn" type="button">🔊 SFX: ON</button>
-          <button class="audio-btn on" id="voiceToggleBtn" type="button">🗣️ VOICE: ON</button>
+
+        <div class="big-ball-card">
+          <div class="ball-ring">
+            <div class="lbl" id="ballText">-</div>
+            <div class="sub" id="calledCount">BALL #0</div>
+          </div>
         </div>
-        <div class="card-box" style="padding:10px;">
-          <label style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;">
-            <span>AUTO MARK</span>
-            <input type="checkbox" id="autoMark" checked />
-          </label>
-          <div id="liveCards"></div>
-          <div class="auto-pill" id="autoBingoStatus">⚡ AUTOMATIC BINGO</div>
+
+        <div class="auto-panel">
+          <div class="auto-row">
+            <span>AUTOMATIC</span>
+            <label class="switch">
+              <input type="checkbox" id="autoMark" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="live-cards-grid" id="liveCards"></div>
         </div>
       </div>
+    </div>
+
+    <div class="live-bottom-bar">
+      <button class="lb-btn lb-leave" type="button" onclick="leaveToPlay()">Leave</button>
+      <button class="lb-btn lb-refresh" type="button" onclick="refreshSessionState()">↻ Refresh</button>
+      <button class="lb-btn lb-auto" type="button" id="autoBottomBtn">⚡ Automatic</button>
     </div>
   </section>
 
@@ -375,11 +425,9 @@
     const MAX_CALLS = 30;
     const LANG_KEY = "tarik_bingo_lang_v1";
     const ACCT_STORAGE_KEY = "tarik_bingo_payment_accounts_v2";
-    const SFX_KEY = "tarik_bingo_sfx_v1";
-    const VOICE_KEY = "tarik_bingo_voice_v1";
+    const SOUND_KEY = "tarik_bingo_sound_v2";
 
-    let sfxEnabled = localStorage.getItem(SFX_KEY) !== "0";
-    let voiceEnabled = localStorage.getItem(VOICE_KEY) !== "0";
+    let soundEnabled = localStorage.getItem(SOUND_KEY) !== "0";
     let audioCtx = null;
     let lastSpokenLabel = "";
 
@@ -394,7 +442,7 @@
     }
 
     function playBallChime() {
-      if (!sfxEnabled) return;
+      if (!soundEnabled) return;
       const ctx = ensureAudioCtx();
       if (!ctx) return;
       try {
@@ -413,7 +461,7 @@
     }
 
     function playBingoFanfare() {
-      if (!sfxEnabled) return;
+      if (!soundEnabled) return;
       const ctx = ensureAudioCtx();
       if (!ctx) return;
       try {
@@ -433,7 +481,7 @@
     }
 
     function speakBall(label) {
-      if (!voiceEnabled || !label || label === lastSpokenLabel) return;
+      if (!soundEnabled || !label || label === lastSpokenLabel) return;
       lastSpokenLabel = label;
       try {
         if (!("speechSynthesis" in window)) return;
@@ -447,31 +495,17 @@
       } catch {}
     }
 
-    function syncAudioButtons() {
-      const sBtn = document.getElementById("sfxToggleBtn");
-      const vBtn = document.getElementById("voiceToggleBtn");
-      sBtn.textContent = sfxEnabled ? "🔊 SFX: ON" : "🔇 SFX: OFF";
-      sBtn.classList.toggle("on", sfxEnabled);
-      vBtn.textContent = voiceEnabled ? "🗣️ VOICE: ON" : "🤐 VOICE: OFF";
-      vBtn.classList.toggle("on", voiceEnabled);
+    function syncSoundIcon() {
+      const btn = document.getElementById("soundMasterBtn");
+      if (btn) btn.textContent = soundEnabled ? "🔊" : "🔇";
     }
 
-    document.getElementById("sfxToggleBtn").onclick = () => {
-      sfxEnabled = !sfxEnabled;
-      try { localStorage.setItem(SFX_KEY, sfxEnabled ? "1" : "0"); } catch {}
-      if (sfxEnabled) playBallChime();
-      syncAudioButtons();
-    };
-
-    document.getElementById("voiceToggleBtn").onclick = () => {
-      voiceEnabled = !voiceEnabled;
-      try { localStorage.setItem(VOICE_KEY, voiceEnabled ? "1" : "0"); } catch {}
-      if (voiceEnabled && lastSpokenLabel) {
-        const tmp = lastSpokenLabel; lastSpokenLabel = ""; speakBall(tmp);
-      } else if (!voiceEnabled && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-      syncAudioButtons();
+    document.getElementById("soundMasterBtn").onclick = () => {
+      soundEnabled = !soundEnabled;
+      try { localStorage.setItem(SOUND_KEY, soundEnabled ? "1" : "0"); } catch {}
+      if (!soundEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (soundEnabled) playBallChime();
+      syncSoundIcon();
     };
 
     document.addEventListener("pointerdown", () => ensureAudioCtx(), { once: true });
@@ -488,7 +522,6 @@
         copy: "Garagalchi", share: "Qoodi", promoTitle: "KOODII PIROOMOO",
         promoDesc: "Koodii piroomoo galchuun bonus ETB argadhu.", redeem: "Fudhadhu",
         searchPh: "Lakkoofsa kaarteellaa (1–400)", promoPh: "Koodii piroomoo galchi",
-        autoBingo: "⚡ AUTOMATIC BINGO",
         bonusRule: "<strong>ℹ️ Seera Bonus:</strong> Bonus balance kaarteellaa bituuf qofa oola; kallattiin baasuun (withdraw) hin danda'amu. Yeroo ittiin taphattee injifattu gara Main Balance deema. Deposit 100% gara Main Balance gala."
       },
       en: {
@@ -502,7 +535,6 @@
         copy: "Copy", share: "Share", promoTitle: "PROMO CODE",
         promoDesc: "Enter a valid promo code to claim bonus ETB into your balance.", redeem: "Redeem",
         searchPh: "Jump to cartella (1–400)", promoPh: "Enter promo code (e.g. TARIK20)",
-        autoBingo: "⚡ AUTOMATIC BINGO",
         bonusRule: "<strong>ℹ️ Bonus Rule:</strong> Bonus balance is for buying cartellas only and cannot be withdrawn directly. Winnings from bonus play move to Main Balance. 100% of deposits go to Main Balance."
       },
       am: {
@@ -516,7 +548,6 @@
         copy: "ቅዳ", share: "አጋራ", promoTitle: "የፕሮሞ ኮድ",
         promoDesc: "የፕሮሞ ኮድ ያስገቡ እና ቦነስ ያግኙ።", redeem: "ተቀበል",
         searchPh: "ካርቴላ ይፈልጉ (1–400)", promoPh: "የፕሮሞ ኮድ ያስገቡ",
-        autoBingo: "⚡ AUTOMATIC BINGO",
         bonusRule: "<strong>ℹ️ የቦነስ ህግ:</strong> ቦነስ ቀሪ ሂሳብ ለካርቴላ ግዢ ብቻ የሚያገለግል ሲሆን በቀጥታ ማውጣት አይቻልም። በጨዋታ ያሸነፉት ወደ Main Balance ይገባል። 100% ተቀማጭ ገንዘብ ወደ Main Balance ይገባል።"
       }
     };
@@ -557,7 +588,6 @@
       document.getElementById("lblPromoDesc").textContent = t.promoDesc;
       document.getElementById("redeemPromoBtn").textContent = t.redeem;
       document.getElementById("promoInput").placeholder = t.promoPh;
-      document.getElementById("autoBingoStatus").textContent = t.autoBingo;
       updateBuyBtnLabel();
       updateWatchUI();
     }
@@ -616,6 +646,15 @@
 
     function setMsg(id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; }
 
+    function ballColorClass(label) {
+      const ch = String(label || "").charAt(0).toUpperCase();
+      if (ch === "B") return "bp-b";
+      if (ch === "I") return "bp-i";
+      if (ch === "N") return "bp-n";
+      if (ch === "G") return "bp-g";
+      return "bp-o";
+    }
+
     function syncReferralUI() {
       document.getElementById("refCount").textContent = referralCount;
       document.getElementById("refEarned").textContent = Number(referralEarnedEtb).toFixed(2);
@@ -658,14 +697,16 @@
     function updateStatsStrip() {
       const soldCount = Math.max(owned.size + takenByOthers.size, owned.size);
       const derash = Math.round(soldCount * STAKE_PER_CARTELLA * 0.8);
-      document.getElementById("stRound").textContent = currentRound;
+      document.getElementById("stRound").textContent = `TB${currentRound}`;
       document.getElementById("stSold").textContent = soldCount;
       document.getElementById("stDerash").textContent = derash;
-      document.getElementById("stCalled").textContent = `${called.size}/${MAX_CALLS}`;
+      document.getElementById("stCalled").textContent = called.size;
       document.getElementById("playWatchRound").textContent = `Round ${currentRound}`;
       document.getElementById("liveWatchRound").textContent = `Round ${currentRound}`;
       const pillsEl = document.getElementById("recentPills");
-      pillsEl.innerHTML = recentCalls.length ? recentCalls.map((label, idx) => `<span class="r-pill${idx === 0 ? " latest" : ""}">${label}</span>`).join("") : `<span class="r-pill">No calls yet</span>`;
+      pillsEl.innerHTML = recentCalls.length
+        ? recentCalls.slice(0, 4).map(label => `<span class="ball-pill ${ballColorClass(label)}">${label}</span>`).join("")
+        : `<span style="font-size:11px;color:var(--muted);">Waiting...</span>`;
     }
 
     function updateWatchUI() {
@@ -680,6 +721,12 @@
 
     window.leaveToPlay = () => switchView("v-play");
     window.refreshSessionState = () => loadSession(true);
+
+    document.getElementById("autoBottomBtn").onclick = () => {
+      const chk = document.getElementById("autoMark");
+      chk.checked = !chk.checked;
+      document.getElementById("autoBottomBtn").style.opacity = chk.checked ? "1" : "0.55";
+    };
 
     function populateAccountInputs() {
       document.getElementById("cfgTbOwner").value = PAYMENT_ACCOUNTS["TeleBirr"].owner; document.getElementById("cfgTbAcct").value = PAYMENT_ACCOUNTS["TeleBirr"].account;
@@ -831,7 +878,7 @@
 
     function buildCardHtml(cardId, title, badgeText, badgeColor) {
       const cells = makeCard(cardId).map((v, i) => `<div class="cell${i === 12 ? " free" : ""}${i === 12 || marks.has(v) ? " marked" : ""}">${v === "FREE" ? "★" : v}</div>`).join("");
-      return `<div class="mini-card"><div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:11px;font-weight:800;"><span>${title}</span><span style="color:${badgeColor};">${badgeText}</span></div><div class="bingo-hdr"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><div class="card5">${cells}</div></div>`;
+      return `<div class="mini-card"><div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:11px;font-weight:800;"><span>${title}</span><span style="color:${badgeColor};">${badgeText}</span></div><div class="bingo-hdr-tarik"><span class="bh-b">B</span><span class="bh-i">I</span><span class="bh-n">N</span><span class="bh-g">G</span><span class="bh-o">O</span></div><div class="card5">${cells}</div></div>`;
     }
 
     function renderPreview(){
@@ -842,8 +889,32 @@
       el.innerHTML = list.length ? list.map(id => owned.has(id) ? buildCardHtml(id, `CARTELA #${id}`, "OWNED ✓", "#4ade80") : buildCardHtml(id, `CARTELA #${id}`, "SELECTED", "#fbbf24")).join("") : `<div class="mini-card" style="text-align:center;color:var(--muted);font-size:12px;">${onlyWatching ? "Watching Only this round." : "Pick 1 to 3 cartellas (1 is enough)."}</div>`;
     }
 
-    function renderMaster(){ const el = document.getElementById("masterGrid"); el.innerHTML = ""; for (let r = 0; r < 15; r++) for (let c = 0; c < 5; c++) { const n = c * 15 + r + 1, d = document.createElement("div"); d.className = "m-cell" + (called.has(n) ? " hit" : ""); d.textContent = n; el.appendChild(d); } }
-    function renderLiveCards(){ const ids = [...owned]; const el = document.getElementById("liveCards"); el.innerHTML = ids.length ? ids.map(id => buildCardHtml(id, `CARTELA #${id}`, "ACTIVE", "#fbbf24")).join("") : `<div class="mini-card" style="text-align:center;color:#fde68a;font-size:12px;">👁 Watching Only — Round ${currentRound}.</div>`; }
+    function renderMaster(){
+      const el = document.getElementById("masterGrid"); el.innerHTML = "";
+      for (let r = 0; r < 15; r++) for (let c = 0; c < 5; c++) {
+        const n = c * 15 + r + 1, d = document.createElement("div");
+        d.className = "m-cell" + (called.has(n) ? " hit" : "");
+        d.textContent = n; el.appendChild(d);
+      }
+    }
+
+    function renderLiveCards(){
+      const ids = [...owned];
+      const el = document.getElementById("liveCards");
+      if (!ids.length) {
+        el.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#fde68a;font-size:11px;padding:12px 4px;">👁 Watching Only — Round ${currentRound}.</div>`;
+        return;
+      }
+      el.innerHTML = ids.map((id, idx) => {
+        const isLastOdd = (ids.length % 2 === 1) && (idx === ids.length - 1);
+        const cells = makeCard(id).map((v, i) => `<div class="lc-cell${i === 12 ? " free" : ""}${marks.has(v) ? " marked" : ""}">${v === "FREE" ? "★" : v}</div>`).join("");
+        return `<div class="live-card-item${isLastOdd ? " full-span" : ""}">
+          <div class="bingo-hdr-tarik"><span class="bh-b">B</span><span class="bh-i">I</span><span class="bh-n">N</span><span class="bh-g">G</span><span class="bh-o">O</span></div>
+          <div class="lc-grid">${cells}</div>
+          <div class="lc-foot">CARTELA # ${id}</div>
+        </div>`;
+      }).join("");
+    }
 
     async function loadAdminDeposits(){
       if (!isAdmin || !initData) return;
@@ -1018,12 +1089,12 @@
         }
         timer = Number(st.secondsLeft ?? timer);
         document.getElementById("roundLbl").textContent = currentRound; document.getElementById("timer").textContent = timer + "s";
-        document.getElementById("stRound").textContent = currentRound; document.getElementById("stSold").textContent = st.soldCount ?? 0; document.getElementById("stDerash").textContent = st.derash ?? 0;
+        document.getElementById("stRound").textContent = `TB${currentRound}`; document.getElementById("stSold").textContent = st.soldCount ?? 0; document.getElementById("stDerash").textContent = st.derash ?? 0;
 
         const balls = Array.isArray(st.calledBalls) ? st.calledBalls : [];
         const prevCount = called.size;
         called = new Set(balls.map(b => Number(b.n))); recentCalls = balls.slice(-6).reverse().map(b => b.label);
-        document.getElementById("calledCount").textContent = `${balls.length} / ${MAX_CALLS}`;
+        document.getElementById("calledCount").textContent = `BALL #${balls.length}`;
         if (balls.length) {
           const latest = balls[balls.length - 1];
           document.getElementById("ballText").textContent = latest.label;
@@ -1062,7 +1133,7 @@
       else { const onPlay = document.getElementById("v-play").classList.contains("active"); if (onPlay && !autoReturnTimer) { onlyWatching = owned.size === 0; startLive(onlyWatching); } }
     }, 1000);
 
-    syncAudioButtons();
+    syncSoundIcon();
     applyLanguage(currentLang);
     syncReferralUI(); syncBal(); updateBuyBtnLabel(); updateWatchUI(); renderSections(); renderPreview(); renderMaster(); renderLiveCards(); renderLedger(); loadPaymentAccountsFromServer(); loadSession(true); pollRoundState();
   </script>
