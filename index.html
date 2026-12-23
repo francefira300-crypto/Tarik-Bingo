@@ -62,6 +62,7 @@
     .c-btn.taken { background:var(--locked); border-color:#ef4444; color:#fecaca; }
     .actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
     .msg { margin-top:10px; padding:9px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--line); font-size:12px; color:#a7f3d0; }
+    .bonus-rule-box { margin-bottom:12px; padding:9px 11px; border-radius:12px; background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.35); font-size:11px; color:#fde68a; line-height:1.45; }
     .prev-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:13px; font-weight:800; }
     .mini-card { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:8px; margin-bottom:8px; }
     .card5 { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
@@ -212,7 +213,7 @@
         <div class="pill"><span><span id="wBal">0</span> ETB</span></div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;">
         <div class="section-box" style="margin:0;">
           <div style="font-size:10px;color:var(--muted);font-weight:800;" id="lblMainBal">MAIN BALANCE</div>
           <div style="font-size:20px;font-weight:900;margin-top:4px;"><span id="mainBal">0.00</span> <small style="font-size:11px;color:var(--muted);">ETB</small></div>
@@ -221,6 +222,10 @@
           <div style="font-size:10px;color:var(--gold);font-weight:800;" id="lblBonusBal">BONUS BALANCE</div>
           <div style="font-size:20px;font-weight:900;margin-top:4px;"><span id="bonusBal">0.00</span> <small style="font-size:11px;color:var(--muted);">ETB</small></div>
         </div>
+      </div>
+
+      <div class="bonus-rule-box" id="bonusRuleBox">
+        <strong>ℹ️ Bonus Rule:</strong> Bonus balance is for buying cartellas only and cannot be withdrawn directly. Winnings from bonus play move to Main Balance. 100% of deposits go to Main Balance.
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
@@ -276,7 +281,8 @@
       </div>
 
       <div id="w-tab-wd" style="display:none;">
-        <h4 style="margin:0 0 8px;">Withdraw ETB (Min 50 ETB)</h4>
+        <h4 style="margin:0 0 6px;">Withdraw ETB (Min 50 ETB)</h4>
+        <div style="font-size:11px;color:var(--gold);margin-bottom:8px;" id="wdAvailLbl">Withdrawable Main Balance: 0.00 ETB</div>
         <div style="display:grid;gap:8px;">
           <input class="input" id="wdAmount" type="number" min="50" placeholder="Amount (min 50 ETB)" />
           <select class="input" id="wdProvider"><option value="CBE">CBE</option><option value="Telebirr">Telebirr</option><option value="M-Pesa">M-Pesa</option><option value="Abyssinia">Abyssinia</option></select>
@@ -284,7 +290,7 @@
           <input class="input" id="wdAccount" type="text" placeholder="Account number or phone" />
           <button class="btn ok" id="wdSubmit" type="button" style="width:100%;">Submit Withdrawal Request</button>
         </div>
-        <div class="msg" id="wdMsg">Withdrawals are reviewed by admin from Main Balance.</div>
+        <div class="msg" id="wdMsg">Withdrawals are paid from Main Balance only (Bonus Balance is non-withdrawable).</div>
       </div>
 
       <div id="w-tab-led" style="display:none;">
@@ -482,7 +488,8 @@
         copy: "Garagalchi", share: "Qoodi", promoTitle: "KOODII PIROOMOO",
         promoDesc: "Koodii piroomoo galchuun bonus ETB argadhu.", redeem: "Fudhadhu",
         searchPh: "Lakkoofsa kaarteellaa (1–400)", promoPh: "Koodii piroomoo galchi",
-        autoBingo: "⚡ AUTOMATIC BINGO"
+        autoBingo: "⚡ AUTOMATIC BINGO",
+        bonusRule: "<strong>ℹ️ Seera Bonus:</strong> Bonus balance kaarteellaa bituuf qofa oola; kallattiin baasuun (withdraw) hin danda'amu. Yeroo ittiin taphattee injifattu gara Main Balance deema. Deposit 100% gara Main Balance gala."
       },
       en: {
         navPlay: "Play", navWallet: "Wallet", navInvite: "Invite", navPromo: "Promo",
@@ -495,7 +502,8 @@
         copy: "Copy", share: "Share", promoTitle: "PROMO CODE",
         promoDesc: "Enter a valid promo code to claim bonus ETB into your balance.", redeem: "Redeem",
         searchPh: "Jump to cartella (1–400)", promoPh: "Enter promo code (e.g. TARIK20)",
-        autoBingo: "⚡ AUTOMATIC BINGO"
+        autoBingo: "⚡ AUTOMATIC BINGO",
+        bonusRule: "<strong>ℹ️ Bonus Rule:</strong> Bonus balance is for buying cartellas only and cannot be withdrawn directly. Winnings from bonus play move to Main Balance. 100% of deposits go to Main Balance."
       },
       am: {
         navPlay: "ይጫወቱ", navWallet: "ቦርሳ", navInvite: "ይጋብዙ", navPromo: "ፕሮሞ",
@@ -508,7 +516,8 @@
         copy: "ቅዳ", share: "አጋራ", promoTitle: "የፕሮሞ ኮድ",
         promoDesc: "የፕሮሞ ኮድ ያስገቡ እና ቦነስ ያግኙ።", redeem: "ተቀበል",
         searchPh: "ካርቴላ ይፈልጉ (1–400)", promoPh: "የፕሮሞ ኮድ ያስገቡ",
-        autoBingo: "⚡ AUTOMATIC BINGO"
+        autoBingo: "⚡ AUTOMATIC BINGO",
+        bonusRule: "<strong>ℹ️ የቦነስ ህግ:</strong> ቦነስ ቀሪ ሂሳብ ለካርቴላ ግዢ ብቻ የሚያገለግል ሲሆን በቀጥታ ማውጣት አይቻልም። በጨዋታ ያሸነፉት ወደ Main Balance ይገባል። 100% ተቀማጭ ገንዘብ ወደ Main Balance ይገባል።"
       }
     };
 
@@ -533,6 +542,7 @@
       document.getElementById("lblWalletTitle").textContent = t.walletTitle;
       document.getElementById("lblMainBal").textContent = t.mainBal;
       document.getElementById("lblBonusBal").textContent = t.bonusBal;
+      document.getElementById("bonusRuleBox").innerHTML = t.bonusRule;
       document.getElementById("tabBtnDep").textContent = t.tabDep;
       document.getElementById("tabBtnWd").textContent = t.tabWd;
       document.getElementById("tabBtnLed").textContent = t.tabLed;
@@ -595,7 +605,7 @@
       }
     } catch {}
 
-    let balanceEtb = 0, bonusEtb = 0, selectedIds = new Set(), timer = 45, called = new Set(), recentCalls = [], marks = new Set(), roundEnded = false, onlyWatching = false;
+    let balanceEtb = 0, bonusEtb = 0, mainBalanceEtb = 0, selectedIds = new Set(), timer = 45, called = new Set(), recentCalls = [], marks = new Set(), roundEnded = false, onlyWatching = false;
     let owned = new Set(), takenByOthers = new Set(), ledger = [];
     const cols = [[1,15],[16,30],[31,45],[46,60],[61,75]];
     const BINGO_LINES = [
@@ -638,8 +648,8 @@
         bonusEtb += Number(data.rewardEtb || 0);
         document.getElementById("promoInput").value = "";
         syncBal();
-        addLedger(`Promo ${code}`, Number(data.rewardEtb || 0), "Redeemed");
-        setMsg("promoMsg", `Success! +${data.rewardEtb} ETB credited.`);
+        addLedger(`Promo ${code}`, Number(data.rewardEtb || 0), "Redeemed (Bonus)");
+        setMsg("promoMsg", `Success! +${data.rewardEtb} ETB credited to Bonus Balance.`);
       } catch {
         setMsg("promoMsg", "Network error.");
       }
@@ -759,11 +769,12 @@
 
     function syncBal(){
       const bonusDisplay = Math.max(0, Math.min(Number(bonusEtb || 0), Number(balanceEtb || 0)));
-      const mainDisplay = Math.max(0, Number(balanceEtb || 0) - bonusDisplay);
+      mainBalanceEtb = Math.max(0, Number(balanceEtb || 0) - bonusDisplay);
       document.getElementById("bal").textContent = balanceEtb;
       document.getElementById("wBal").textContent = balanceEtb;
-      document.getElementById("mainBal").textContent = mainDisplay.toFixed(2);
+      document.getElementById("mainBal").textContent = mainBalanceEtb.toFixed(2);
       document.getElementById("bonusBal").textContent = bonusDisplay.toFixed(2);
+      document.getElementById("wdAvailLbl").textContent = `Withdrawable Main Balance: ${mainBalanceEtb.toFixed(2)} ETB`;
       document.getElementById("channelState").textContent = joinedChannel ? "Channel status: Verified (@tarikbingo)" : "Channel status: Not joined (@tarikbingo)";
       document.getElementById("adminBox").style.display = isAdmin ? "block" : "none";
       document.getElementById("adminAccountsBox").style.display = isAdmin ? "block" : "none";
@@ -890,7 +901,10 @@
 
     document.getElementById("wdSubmit").onclick = async () => {
       const amountEtb = Number(document.getElementById("wdAmount").value); const provider = document.getElementById("wdProvider").value, fullName = document.getElementById("wdName").value.trim(), account = document.getElementById("wdAccount").value.trim();
-      if (!initData) return setMsg("wdMsg", "Open inside Telegram."); if (!amountEtb || amountEtb < MIN_DEPOSIT_ETB) return setMsg("wdMsg", `Minimum withdrawal is ${MIN_DEPOSIT_ETB} ETB.`); if (!fullName || !account) return setMsg("wdMsg", "Enter name and account.");
+      if (!initData) return setMsg("wdMsg", "Open inside Telegram.");
+      if (!amountEtb || amountEtb < MIN_DEPOSIT_ETB) return setMsg("wdMsg", `Minimum withdrawal is ${MIN_DEPOSIT_ETB} ETB.`);
+      if (amountEtb > mainBalanceEtb) return setMsg("wdMsg", `Insufficient Main Balance (${mainBalanceEtb.toFixed(2)} ETB). Bonus balance cannot be withdrawn directly — play with it first!`);
+      if (!fullName || !account) return setMsg("wdMsg", "Enter name and account.");
       try { const res = await fetch(`${API_BASE}/api/withdraw-request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, amountEtb, provider, fullName, account }) }); const data = await res.json(); if (!res.ok) return setMsg("wdMsg", data.error || "Failed."); balanceEtb = Number(data.balanceEtb ?? balanceEtb); document.getElementById("wdAmount").value = ""; document.getElementById("wdName").value = ""; document.getElementById("wdAccount").value = ""; syncBal(); addLedger(`Withdraw #${data.withdrawal.id} (${provider})`, -amountEtb, "Pending"); setMsg("wdMsg", `Withdrawal #${data.withdrawal.id} sent.`); } catch { setMsg("wdMsg", "Network error."); }
     };
 
