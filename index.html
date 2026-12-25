@@ -363,6 +363,14 @@
       <div id="adminDepositsList">Loading...</div>
     </div>
 
+    <div class="card-box" id="adminWithdrawBox" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;color:var(--gold);">💸 Admin Withdrawal Approvals</h3>
+        <button class="btn ghost" id="refreshWdsBtn" type="button" style="padding:6px 10px;font-size:11px;">Refresh</button>
+      </div>
+      <div id="adminWithdrawalsList">Loading...</div>
+    </div>
+
     <div class="card-box" id="adminAccountsBox" style="display:none;">
       <h3 style="margin:0 0 8px;color:var(--gold);">⚙️ Payment Accounts (Database Sync)</h3>
       <div style="display:grid;gap:8px;">
@@ -836,6 +844,7 @@
       document.getElementById("wdSubmit").disabled = !unlocked;
       document.getElementById("channelState").textContent = joinedChannel ? "Channel status: Verified (@tarikbingo)" : "Channel status: Not joined (@tarikbingo)";
       document.getElementById("adminBox").style.display = isAdmin ? "block" : "none";
+      document.getElementById("adminWithdrawBox").style.display = isAdmin ? "block" : "none";
       document.getElementById("adminAccountsBox").style.display = isAdmin ? "block" : "none";
       if (isAdmin) populateAccountInputs();
       updateWatchUI();
@@ -943,6 +952,50 @@
       try { const res = await fetch(`${API_BASE}/api/admin/deposits/${id}/resolve`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, action }) }); const data = await res.json(); if (!res.ok) return alert(data.error || "Failed"); await loadSession(true); await loadAdminDeposits(); } catch { alert("Network error"); }
     };
 
+    async function loadAdminWithdrawals() {
+      if (!isAdmin || !initData) return;
+      const listEl = document.getElementById("adminWithdrawalsList");
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/withdrawals`, {
+          headers: { "x-init-data": initData },
+        });
+        const data = await res.json();
+        const wds = (data.withdrawals || []).filter((w) => w.status === "pending");
+        listEl.innerHTML = wds.length
+          ? wds
+              .map(
+                (w) => `<div class="dep-item">
+                  <div><strong>#${w.id}</strong> • User: <strong>${w.userId}</strong> • <strong>${w.amountEtb} ETB</strong></div>
+                  <div style="color:var(--muted);margin-top:2px;">${w.provider} • ${w.fullName} • ${w.account}</div>
+                  <div class="dep-actions">
+                    <button class="btn ok" type="button" onclick="resolveWd(${w.id}, 'approve')">Approve</button>
+                    <button class="btn err" type="button" onclick="resolveWd(${w.id}, 'reject')">Reject & Refund</button>
+                  </div>
+                </div>`
+              )
+              .join("")
+          : `<div style="font-size:12px;color:var(--muted);">No pending withdrawals.</div>`;
+      } catch {
+        listEl.innerHTML = `<div style="color:#f87171;font-size:12px;">Network error</div>`;
+      }
+    }
+
+    window.resolveWd = async (id, action) => {
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/withdrawals/${id}/resolve`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData, action }),
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || "Failed");
+        await loadSession(true);
+        await loadAdminWithdrawals();
+      } catch {
+        alert("Network error");
+      }
+    };
+
     async function loadSession(forceResetLocked = false){
       if (!initData) return setMsg("playMsg", "Pick 1 to 3 cartellas (1–400). Open in Telegram to sync.");
       try {
@@ -968,14 +1021,23 @@
         owned = new Set((data.user?.owned || []).map(Number));
         takenByOthers = new Set((data.locked || []).filter(item => String(item.userId) !== String(data.user?.id || currentUserId)).map(item => Number(item.cardId)));
         syncBal(); updateBuyBtnLabel(); renderSections(); renderPreview(); renderLiveCards();
-        if (isAdmin) loadAdminDeposits();
+        if (isAdmin) { loadAdminDeposits(); loadAdminWithdrawals(); }
         setMsg("playMsg", joinedChannel ? `Round ${currentRound}: Pick 1 to 3 cartellas and tap Buy.` : "Join @tarikbingo and verify in the bot.");
       } catch {}
     }
 
-    function switchView(id){ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active")); document.getElementById(id).classList.add("active"); document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.v===id)); if (id === "v-wallet") { loadPaymentAccountsFromServer(); if (isAdmin) loadAdminDeposits(); } }
+    function switchView(id){
+      document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.v===id));
+      if (id === "v-wallet") {
+        loadPaymentAccountsFromServer();
+        if (isAdmin) { loadAdminDeposits(); loadAdminWithdrawals(); }
+      }
+    }
     document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>switchView(b.dataset.v));
     document.getElementById("refreshDepsBtn").onclick = loadAdminDeposits;
+    document.getElementById("refreshWdsBtn").onclick = loadAdminWithdrawals;
 
     document.getElementById("depSubmit").onclick = async () => {
       const amountEtb = Number(document.getElementById("depAmount").value); const ref = `[${selectedMethod}] ${document.getElementById("depSms").value.trim()}`.slice(0, 80);
@@ -990,7 +1052,7 @@
       if (!amountEtb || amountEtb < MIN_DEPOSIT_ETB) return setMsg("wdMsg", `Minimum withdrawal is ${MIN_DEPOSIT_ETB} ETB.`);
       if (amountEtb > mainBalanceEtb) return setMsg("wdMsg", `Insufficient Main Balance (${mainBalanceEtb.toFixed(2)} ETB). Bonus balance cannot be withdrawn.`);
       if (!fullName || !account) return setMsg("wdMsg", "Enter name and account.");
-      try { const res = await fetch(`${API_BASE}/api/withdraw-request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, amountEtb, provider, fullName, account }) }); const data = await res.json(); if (!res.ok) return setMsg("wdMsg", data.error || "Failed."); balanceEtb = Number(data.balanceEtb ?? balanceEtb); document.getElementById("wdAmount").value = ""; document.getElementById("wdName").value = ""; document.getElementById("wdAccount").value = ""; syncBal(); addLedger(`Withdraw #${data.withdrawal.id} (${provider})`, -amountEtb, "Pending"); setMsg("wdMsg", `Withdrawal #${data.withdrawal.id} sent.`); } catch { setMsg("wdMsg", "Network error."); }
+      try { const res = await fetch(`${API_BASE}/api/withdraw-request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, amountEtb, provider, fullName, account }) }); const data = await res.json(); if (!res.ok) return setMsg("wdMsg", data.error || "Failed."); balanceEtb = Number(data.balanceEtb ?? balanceEtb); document.getElementById("wdAmount").value = ""; document.getElementById("wdName").value = ""; document.getElementById("wdAccount").value = ""; syncBal(); addLedger(`Withdraw #${data.withdrawal.id} (${provider})`, -amountEtb, "Pending"); setMsg("wdMsg", `Withdrawal #${data.withdrawal.id} sent.`); if (isAdmin) loadAdminWithdrawals(); } catch { setMsg("wdMsg", "Network error."); }
     };
 
     document.getElementById("searchCartella").oninput = (e) => { const n = Number(e.target.value.trim()); if (n >= 1 && n <= MAX_CARTELLA) document.getElementById(`c-btn-${n}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
