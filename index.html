@@ -62,6 +62,8 @@
     .actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
     .msg { margin-top:10px; padding:9px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--line); font-size:12px; color:#a7f3d0; }
     .bonus-rule-box { margin-bottom:12px; padding:9px 11px; border-radius:12px; background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.35); font-size:11px; color:#fde68a; line-height:1.45; }
+    .wd-lock-banner { margin-bottom:10px; padding:10px 12px; border-radius:12px; background:rgba(127,29,29,.35); border:1px solid #ef4444; color:#fecaca; font-size:12px; display:none; }
+    .wd-lock-banner.show { display:block; }
     .prev-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:13px; font-weight:800; }
     .mini-card { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:8px; margin-bottom:8px; }
     .card5 { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
@@ -69,7 +71,6 @@
     .cell.marked { background:var(--ok); color:#052e16; }
     .cell.free { background:var(--gold); color:#061310; }
 
-    /* Tarik Bingo Signature Emerald & Gold Live Layout */
     .live-layout { display:grid; grid-template-columns:1.02fr 1.48fr; gap:8px; align-items:start; }
     .board-panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; }
     .bingo-hdr-tarik { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; margin-bottom:4px; }
@@ -332,7 +333,14 @@
 
       <div id="w-tab-wd" style="display:none;">
         <h4 style="margin:0 0 6px;">Withdraw ETB (Min 50 ETB)</h4>
-        <div style="font-size:11px;color:var(--gold);margin-bottom:8px;" id="wdAvailLbl">Withdrawable Main Balance: 0.00 ETB</div>
+        <div class="wd-lock-banner" id="wdLockBanner">
+          <strong>🔒 Withdrawal Locked:</strong> You must have at least <strong>50 ETB</strong> approved deposit before withdrawing.
+          <div style="margin-top:8px;">
+            <button class="btn light" type="button" onclick="switchWalletTab('dep')">Go to Deposit (50+ ETB)</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--gold);margin-bottom:4px;" id="wdAvailLbl">Withdrawable Main Balance: 0.00 ETB</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;" id="wdDepLbl">Approved Deposits: 0.00 / 50.00 ETB</div>
         <div style="display:grid;gap:8px;">
           <input class="input" id="wdAmount" type="number" min="50" placeholder="Amount (min 50 ETB)" />
           <select class="input" id="wdProvider"><option value="CBE">CBE</option><option value="Telebirr">Telebirr</option><option value="M-Pesa">M-Pesa</option><option value="Abyssinia">Abyssinia</option></select>
@@ -340,7 +348,7 @@
           <input class="input" id="wdAccount" type="text" placeholder="Account number or phone" />
           <button class="btn ok" id="wdSubmit" type="button" style="width:100%;">Submit Withdrawal Request</button>
         </div>
-        <div class="msg" id="wdMsg">Withdrawals are paid from Main Balance only (Bonus Balance is non-withdrawable).</div>
+        <div class="msg" id="wdMsg">Requires ≥50 ETB approved deposit & paid from Main Balance only.</div>
       </div>
 
       <div id="w-tab-led" style="display:none;">
@@ -422,6 +430,7 @@
     const MAX_CARTELLAS_PER_ROUND = 3;
     const STAKE_PER_CARTELLA = 10;
     const MIN_DEPOSIT_ETB = 50;
+    const MIN_DEPOSIT_FOR_WITHDRAW = 50;
     const MAX_CALLS = 30;
     const LANG_KEY = "tarik_bingo_lang_v1";
     const ACCT_STORAGE_KEY = "tarik_bingo_payment_accounts_v2";
@@ -635,7 +644,8 @@
       }
     } catch {}
 
-    let balanceEtb = 0, bonusEtb = 0, mainBalanceEtb = 0, selectedIds = new Set(), timer = 45, called = new Set(), recentCalls = [], marks = new Set(), roundEnded = false, onlyWatching = false;
+    let balanceEtb = 0, bonusEtb = 0, mainBalanceEtb = 0, totalDepositedEtb = 0;
+    let selectedIds = new Set(), timer = 45, called = new Set(), recentCalls = [], marks = new Set(), roundEnded = false, onlyWatching = false;
     let owned = new Set(), takenByOthers = new Set(), ledger = [];
     const cols = [[1,15],[16,30],[31,45],[46,60],[61,75]];
     const BINGO_LINES = [
@@ -822,6 +832,10 @@
       document.getElementById("mainBal").textContent = mainBalanceEtb.toFixed(2);
       document.getElementById("bonusBal").textContent = bonusDisplay.toFixed(2);
       document.getElementById("wdAvailLbl").textContent = `Withdrawable Main Balance: ${mainBalanceEtb.toFixed(2)} ETB`;
+      document.getElementById("wdDepLbl").textContent = `Approved Deposits: ${Number(totalDepositedEtb).toFixed(2)} / ${MIN_DEPOSIT_FOR_WITHDRAW.toFixed(2)} ETB`;
+      const unlocked = Number(totalDepositedEtb) >= MIN_DEPOSIT_FOR_WITHDRAW;
+      document.getElementById("wdLockBanner").classList.toggle("show", !unlocked);
+      document.getElementById("wdSubmit").disabled = !unlocked;
       document.getElementById("channelState").textContent = joinedChannel ? "Channel status: Verified (@tarikbingo)" : "Channel status: Not joined (@tarikbingo)";
       document.getElementById("adminBox").style.display = isAdmin ? "block" : "none";
       document.getElementById("adminAccountsBox").style.display = isAdmin ? "block" : "none";
@@ -944,6 +958,7 @@
         currentRound = serverRound;
         document.getElementById("roundLbl").textContent = currentRound;
         balanceEtb = Number(data.user?.balanceEtb || 0);
+        totalDepositedEtb = Number(data.user?.totalDepositedEtb || 0);
         joinedChannel = Boolean(data.user?.joinedChannel);
         bonusClaimed = Boolean(data.user?.bonusClaimed);
         referralCount = Number(data.user?.referralCount || 0);
@@ -973,6 +988,7 @@
     document.getElementById("wdSubmit").onclick = async () => {
       const amountEtb = Number(document.getElementById("wdAmount").value); const provider = document.getElementById("wdProvider").value, fullName = document.getElementById("wdName").value.trim(), account = document.getElementById("wdAccount").value.trim();
       if (!initData) return setMsg("wdMsg", "Open inside Telegram.");
+      if (Number(totalDepositedEtb) < MIN_DEPOSIT_FOR_WITHDRAW) return setMsg("wdMsg", `Deposit at least ${MIN_DEPOSIT_FOR_WITHDRAW} ETB (approved) first to unlock withdrawals.`);
       if (!amountEtb || amountEtb < MIN_DEPOSIT_ETB) return setMsg("wdMsg", `Minimum withdrawal is ${MIN_DEPOSIT_ETB} ETB.`);
       if (amountEtb > mainBalanceEtb) return setMsg("wdMsg", `Insufficient Main Balance (${mainBalanceEtb.toFixed(2)} ETB). Bonus balance cannot be withdrawn directly — play with it first!`);
       if (!fullName || !account) return setMsg("wdMsg", "Enter name and account.");
