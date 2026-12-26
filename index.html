@@ -54,11 +54,41 @@
     .btn.ghost { background:var(--card); color:#d1fae5; border:1px solid var(--line); }
     .btn.light { background:var(--gold); color:#061310; }
     .btn:disabled { opacity:.5; cursor:not-allowed; }
-    .cartellas { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; max-height:360px; overflow-y:auto; padding-right:2px; }
-    .c-btn { aspect-ratio:1; border-radius:7px; border:1px solid var(--line); background:var(--card); color:#ecfdf5; font-weight:800; font-size:10px; cursor:pointer; display:grid; place-items:center; }
-    .c-btn.sel { background:var(--gold); color:#061310; border-color:#fef08a; transform:scale(1.05); box-shadow:0 0 10px rgba(251,191,36,.35); }
+
+    /* FIX: Readable 1-400 grid + scroll preservation */
+    .cartellas {
+      display:grid;
+      grid-template-columns:repeat(8,minmax(0,1fr));
+      gap:6px;
+      max-height:420px;
+      overflow-y:auto;
+      padding-right:4px;
+      -webkit-overflow-scrolling:touch;
+    }
+    @media (max-width:380px) {
+      .cartellas { grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
+    }
+    .c-btn {
+      min-height:36px;
+      border-radius:8px;
+      border:1px solid var(--line);
+      background:var(--card);
+      color:#ecfdf5;
+      font-weight:900;
+      font-size:12px;
+      line-height:1;
+      letter-spacing:-.2px;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:0 2px;
+      font-variant-numeric:tabular-nums;
+    }
+    .c-btn.sel { background:var(--gold); color:#061310; border-color:#fef08a; box-shadow:0 0 10px rgba(251,191,36,.35); }
     .c-btn.own { background:#065f46; border-color:var(--ok); color:#d1fae5; }
     .c-btn.taken { background:var(--locked); border-color:#ef4444; color:#fecaca; }
+
     .actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
     .msg { margin-top:10px; padding:9px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--line); font-size:12px; color:#a7f3d0; }
     .bonus-rule-box { margin-bottom:12px; padding:9px 11px; border-radius:12px; background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.35); font-size:11px; color:#fde68a; line-height:1.45; }
@@ -867,21 +897,30 @@
       document.getElementById("tabBtnDep").className = "btn " + (tab === "dep" ? "light" : "ghost"); document.getElementById("tabBtnWd").className = "btn " + (tab === "wd" ? "light" : "ghost"); document.getElementById("tabBtnLed").className = "btn " + (tab === "led" ? "light" : "ghost");
     };
 
-    function renderSections(){
-      const container = document.getElementById("sectionsContainer"); container.innerHTML = "";
+    // FIX: Build grid once and update classes in-place (preserves user scroll position!)
+    let gridBuilt = false;
+    function buildSectionsOnce() {
+      if (gridBuilt) return;
+      const container = document.getElementById("sectionsContainer");
+      container.innerHTML = "";
       SECTIONS.forEach(sec => {
-        const box = document.createElement("div"); box.className = "section-box"; box.id = `sec-${sec.start}`;
+        const box = document.createElement("div");
+        box.className = "section-box";
+        box.id = `sec-${sec.start}`;
         box.innerHTML = `<div class="section-title"><strong>${sec.label}</strong><span>${sec.start}–${sec.end}</span></div>`;
-        const grid = document.createElement("div"); grid.className = "cartellas";
+        const grid = document.createElement("div");
+        grid.className = "cartellas";
+        grid.id = "cartellasGrid";
         for (let i = sec.start; i <= sec.end; i++) {
-          const b = document.createElement("button"); b.type = "button";
-          const isOwn = owned.has(i), isTaken = !isOwn && takenByOthers.has(i), isSel = selectedIds.has(i);
-          b.className = "c-btn" + (isSel ? " sel" : "") + (isOwn ? " own" : "") + (isTaken ? " taken" : "");
-          b.textContent = i; b.id = `c-btn-${i}`;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "c-btn";
+          b.textContent = String(i);
+          b.id = `c-btn-${i}`;
           b.onclick = () => {
             if (onlyWatching && owned.size === 0) return setMsg("playMsg", "Watching Only: Wait for Next Round.");
-            if (isOwn) return setMsg("playMsg", `Cartella #${i} is already owned in Round ${currentRound}.`);
-            if (isTaken) return setMsg("playMsg", `Cartella #${i} is already taken in Round ${currentRound}.`);
+            if (owned.has(i)) return setMsg("playMsg", `Cartella #${i} is already owned in Round ${currentRound}.`);
+            if (takenByOthers.has(i)) return setMsg("playMsg", `Cartella #${i} is already taken in Round ${currentRound}.`);
             if (selectedIds.has(i)) selectedIds.delete(i);
             else {
               const rem = Math.max(0, MAX_CARTELLAS_PER_ROUND - owned.size);
@@ -889,12 +928,29 @@
               if (selectedIds.size >= rem) return setMsg("playMsg", `You can select up to ${rem} more cartella(s) this round.`);
               selectedIds.add(i);
             }
-            updateBuyBtnLabel(); renderSections(); renderPreview();
+            updateBuyBtnLabel();
+            renderSections();
+            renderPreview();
           };
           grid.appendChild(b);
         }
-        box.appendChild(grid); container.appendChild(box);
+        box.appendChild(grid);
+        container.appendChild(box);
       });
+      gridBuilt = true;
+    }
+
+    function renderSections() {
+      buildSectionsOnce();
+      for (let i = 1; i <= MAX_CARTELLA; i++) {
+        const b = document.getElementById(`c-btn-${i}`);
+        if (!b) continue;
+        const isOwn = owned.has(i);
+        const isTaken = !isOwn && takenByOthers.has(i);
+        const isSel = selectedIds.has(i);
+        const nextClass = "c-btn" + (isSel ? " sel" : "") + (isOwn ? " own" : "") + (isTaken ? " taken" : "");
+        if (b.className !== nextClass) b.className = nextClass;
+      }
     }
 
     function buildCardHtml(cardId, title, badgeText, badgeColor) {
@@ -1055,13 +1111,25 @@
       try { const res = await fetch(`${API_BASE}/api/withdraw-request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, amountEtb, provider, fullName, account }) }); const data = await res.json(); if (!res.ok) return setMsg("wdMsg", data.error || "Failed."); balanceEtb = Number(data.balanceEtb ?? balanceEtb); document.getElementById("wdAmount").value = ""; document.getElementById("wdName").value = ""; document.getElementById("wdAccount").value = ""; syncBal(); addLedger(`Withdraw #${data.withdrawal.id} (${provider})`, -amountEtb, "Pending"); setMsg("wdMsg", `Withdrawal #${data.withdrawal.id} sent.`); if (isAdmin) loadAdminWithdrawals(); } catch { setMsg("wdMsg", "Network error."); }
     };
 
-    document.getElementById("searchCartella").oninput = (e) => { const n = Number(e.target.value.trim()); if (n >= 1 && n <= MAX_CARTELLA) document.getElementById(`c-btn-${n}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+    document.getElementById("searchCartella").oninput = (e) => {
+      const n = Number(e.target.value.trim());
+      if (n >= 1 && n <= MAX_CARTELLA) {
+        const btn = document.getElementById(`c-btn-${n}`);
+        const grid = document.getElementById("cartellasGrid");
+        if (btn && grid) {
+          grid.scrollTo({ top: Math.max(0, btn.offsetTop - grid.offsetTop - 40), behavior: "smooth" });
+        }
+      }
+    };
     document.getElementById("randomCartella").onclick = () => {
       if (onlyWatching && owned.size === 0) return setMsg("playMsg", "Watching Only.");
       const rem = MAX_CARTELLAS_PER_ROUND - (owned.size + selectedIds.size);
       if (rem <= 0) return setMsg("playMsg", `Maximum ${MAX_CARTELLAS_PER_ROUND} cartellas allowed per round!`);
       let n = Math.floor(Math.random() * MAX_CARTELLA) + 1; while (owned.has(n) || takenByOthers.has(n) || selectedIds.has(n)) n = (n % MAX_CARTELLA) + 1;
-      selectedIds.add(n); document.getElementById("searchCartella").value = n; updateBuyBtnLabel(); renderSections(); renderPreview(); document.getElementById(`c-btn-${n}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      selectedIds.add(n); document.getElementById("searchCartella").value = n; updateBuyBtnLabel(); renderSections(); renderPreview();
+      const btn = document.getElementById(`c-btn-${n}`);
+      const grid = document.getElementById("cartellasGrid");
+      if (btn && grid) grid.scrollTo({ top: Math.max(0, btn.offsetTop - grid.offsetTop - 40), behavior: "smooth" });
     };
     document.getElementById("clearSelBtn").onclick = () => { selectedIds.clear(); updateBuyBtnLabel(); renderSections(); renderPreview(); };
 
